@@ -42,6 +42,7 @@
     "@capacitor/barcode-scanner": "^3.1.2",
     "@capacitor/browser": "^8.0.0",
     "@capacitor/camera": "^8.0.0",
+    "@capacitor/clipboard": "^8.0.1",
     "@capacitor/core": "^8.5.1",
     "@capacitor/device": "^8.0.0",
     "@capacitor/geolocation": "^8.0.0",

@@ -16,7 +16,11 @@
   <h3>{{ i18nKey + '.TITLE' | translate }}</h3>
 
   @if (showMenu && !disabled) {
-    <ion-button button-type="clear" (click)="openMenu($event)">
+    <ion-button
+      button-type="clear"
+      (click)="openMenu($event)"
+      aria-label="{{ 'MFA.FACTOR_OPTIONS' | translate }}"
+    >
       <ion-icon ios="ellipsis-horizontal" md="ellipsis-vertical" />
     </ion-button>
 

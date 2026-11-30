@@ -38,7 +38,8 @@
  */
 
 import { Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges } from '@angular/core';
-import { IonProgressBar } from '@ionic/angular';
+import { Clipboard } from '@capacitor/clipboard';
+import { IonButton, IonIcon, IonProgressBar } from '@ionic/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import * as OTPAuth from 'otpauth';
 import { TotpAccount } from '../totp.repository';
@@ -56,7 +57,7 @@ const TICK_INTERVAL_MS = 1000;
   selector: 'app-totp-code',
   templateUrl: './totp-code.component.html',
   styleUrls: ['../../../../../../src/theme/app-theme/styles/mfa/totp-code.component.scss'],
-  imports: [TranslatePipe, IonProgressBar],
+  imports: [TranslatePipe, IonProgressBar, IonIcon, IonButton],
 })
 export class TotpCodeComponent implements OnInit, OnChanges, OnDestroy {
   @Input({ required: true }) account!: TotpAccount;
@@ -106,6 +107,12 @@ export class TotpCodeComponent implements OnInit, OnChanges, OnDestroy {
   protected get formattedCode(): string {
     const half = Math.ceil(this.code.length / 2);
     return `${this.code.slice(0, half)} ${this.code.slice(half)}`.trim();
+  }
+
+  protected setCodeInClipboard(): void {
+    void Clipboard.write({
+      string: this.code,
+    });
   }
 
   private get periodSeconds(): number {
