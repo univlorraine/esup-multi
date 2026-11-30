@@ -48,7 +48,7 @@ The `*` next to the license name indicates that the license was *guessed* by [li
 
 ## [Frontend](./dev/user-frontend-ionic)
 ```
-├─ MIT: 79
+├─ MIT: 80
 ├─ Apache-2.0: 7
 ├─ MIT*: 1
 ├─ (MPL-2.0 OR Apache-2.0): 1
@@ -85,6 +85,7 @@ The `*` next to the license name indicates that the license was *guessed* by [li
 - [@capacitor/browser@8.0.4](https://github.com/ionic-team/capacitor-plugins) - MIT
 - [@capacitor/camera@8.2.4](https://github.com/ionic-team/capacitor-camera) - MIT
 - [@capacitor/cli@8.5.2](https://github.com/ionic-team/capacitor) - MIT
+- [@capacitor/clipboard@8.0.1](https://github.com/ionic-team/capacitor-plugins) - MIT
 - [@capacitor/core@8.5.1](https://github.com/ionic-team/capacitor) - MIT
 - [@capacitor/device@8.0.3](https://github.com/ionic-team/capacitor-plugins) - MIT
 - [@capacitor/geolocation@8.2.2](https://github.com/ionic-team/capacitor-geolocation) - MIT
