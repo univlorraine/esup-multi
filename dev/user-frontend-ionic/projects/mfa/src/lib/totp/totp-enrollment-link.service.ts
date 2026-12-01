@@ -158,18 +158,18 @@ export class TotpEnrollmentLinkService {
   }
 
   private handleEnrollmentUri(uri: string): void {
-    let totp: OTPAuth.HOTP | OTPAuth.TOTP;
+    let account: TotpAccount | null = null;
 
-    try {
-      totp = OTPAuth.URI.parse(uri);
-    } catch {
-      // L'URI contient le secret : elle ne doit jamais être logguée.
-      console.error("MFA: lien d'enrôlement TOTP invalide");
-      return;
+    if (uri.startsWith('otpauth://')) {
+      account = this.getTotpAccountFromOtpAuthUri(uri);
+    } else {
+      const url = URL.parse(uri);
+      if (url && url.hostname === 'mfa' && url.pathname === '/totp') {
+        account = this.getTotpAccountFromCustomSchemeUri(url);
+      }
     }
 
-    if (!(totp instanceof OTPAuth.TOTP)) {
-      console.error("MFA: le lien d'enrôlement n'est pas un TOTP");
+    if (!account) {
       return;
     }
 
@@ -181,15 +181,6 @@ export class TotpEnrollmentLinkService {
       return;
     }
 
-    const account: TotpAccount = {
-      secret: totp.secret.base32,
-      name: totp.label,
-      issuer: totp.issuer,
-      algorithm: totp.algorithm,
-      digits: totp.digits,
-      period: totp.period,
-    };
-
     // Le listener natif s'exécute hors de la zone Angular : sans ce `run`,
     // l'`async` pipe ne serait pas ré-évalué.
     this.zone.run(() => {
@@ -197,6 +188,51 @@ export class TotpEnrollmentLinkService {
       this.pendingEnrollmentSubject.next(account);
       void this.redirectToMfa();
     });
+  }
+
+  private getTotpAccountFromOtpAuthUri(uri: string): TotpAccount | null {
+    let totp: OTPAuth.HOTP | OTPAuth.TOTP;
+
+    try {
+      totp = OTPAuth.URI.parse(uri);
+    } catch {
+      return null;
+    }
+
+    if (!(totp instanceof OTPAuth.TOTP)) {
+      return null;
+    }
+
+    return {
+      secret: totp.secret.base32,
+      name: totp.label,
+      issuer: totp.issuer,
+      algorithm: totp.algorithm,
+      digits: totp.digits,
+      period: totp.period,
+    };
+  }
+
+  private getTotpAccountFromCustomSchemeUri(uri: URL): TotpAccount | null {
+    const secret = uri.searchParams.get('secret');
+    const name = uri.searchParams.get('name');
+    const issuer = uri.searchParams.get('issuer');
+    const algorithm = uri.searchParams.get('algorithm');
+    if (!secret || !name || !issuer || !algorithm) {
+      console.error('Custom scheme URI not well formed for mfa/totp');
+      return null;
+    }
+    const digits = Number(uri.searchParams.get('digits')) || 6;
+    const period = Number(uri.searchParams.get('period')) || 30;
+
+    return {
+      secret,
+      name,
+      issuer,
+      algorithm,
+      digits,
+      period,
+    };
   }
 
   /**

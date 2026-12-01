@@ -44,19 +44,28 @@ platforms:
         attrs:
           android:fullBackupContent: '@xml/backup_rules'
           android:dataExtractionRules: '@xml/data_extraction_rules'
-      # Module MFA : liens d'enrôlement TOTP (otpauth://), ouverture de l'app depuis un mail
-      # ou un navigateur. Décommenter si le module MFA est utilisé.
-      # Le delete rend l'opération idempotente, sinon chaque `trapeze run` ajouterait un filtre.
+      # Module MFA : liens d'enrôlement TOTP (otpauth://totp et esupmulti://mfa). Décommenter si le module MFA est utilisé.
       #- file: AndroidManifest.xml
-      #  delete: "manifest/application/activity[@android:name='.MainActivity']/intent-filter[data[@android:scheme='otpauth']]"
+      #  delete: "manifest/application/activity/intent-filter[data[@android:scheme='otpauth']]"
       #- file: AndroidManifest.xml
-      #  target: "manifest/application/activity[@android:name='.MainActivity']"
+      #  target: "manifest/application/activity"
       #  inject: |
       #    <intent-filter>
       #      <action android:name="android.intent.action.VIEW" />
       #      <category android:name="android.intent.category.DEFAULT" />
       #      <category android:name="android.intent.category.BROWSABLE" />
       #      <data android:scheme="otpauth" android:host="totp" />
+      #    </intent-filter>
+      #- file: AndroidManifest.xml
+      #  delete: "manifest/application/activity/intent-filter[data[@android:scheme='esupmulti']]"
+      #- file: AndroidManifest.xml
+      #  target: "manifest/application/activity"
+      #  inject: |
+      #    <intent-filter>
+      #      <action android:name="android.intent.action.VIEW" />
+      #      <category android:name="android.intent.category.DEFAULT" />
+      #      <category android:name="android.intent.category.BROWSABLE" />
+      #      <data android:scheme="esupmulti" android:host="mfa" />
       #    </intent-filter>
     # Décommenter le bloc si utilisation des notifications
     #copy:
@@ -71,7 +80,7 @@ platforms:
     #copy:
     #  - src: ../../src/environments/firebase/ios/GoogleService-Info-prod.plist
     #    dest: App/GoogleService-Info.plist
-    # Module MFA : liens d'enrôlement TOTP (otpauth://) côté iOS. Décommenter si le module MFA est utilisé.
+    # Module MFA : liens d'enrôlement TOTP (otpauth:// et esupmulti://). Décommenter si le module MFA est utilisé.
     #plist:
     #  - replace: false
     #    xml: |
@@ -83,10 +92,11 @@ platforms:
     #        <array>
     #          <dict>
     #            <key>CFBundleURLName</key>
-    #            <string>fr.esupportail.mobile.multi.otpauth</string>
+    #            <string>fr.esupportail.mobile.multi.mfa.totp</string>
     #            <key>CFBundleURLSchemes</key>
     #            <array>
     #              <string>otpauth</string>
+    #              <string>esupmulti</string>
     #            </array>
     #          </dict>
     #        </array>
