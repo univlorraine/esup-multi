@@ -126,6 +126,21 @@ export class TotpEnrollmentLinkService {
     );
   }
 
+  /**
+   * Met en attente de confirmation un enrôlement lu depuis une URI
+   * Renvoie false si l'URI est invalide ou n'est pas un TOTP.
+   */
+  public setPendingEnrollment(uri: string): boolean {
+    const account = this.parseTotpUri(uri);
+    if (!account) {
+      return false;
+    }
+
+    this.pendingFingerprint = null;
+    this.pendingEnrollmentSubject.next(account);
+    return true;
+  }
+
   /** Abandonne l'enrôlement en attente (lien refusé par l'utilisateur). */
   public discard(): void {
     this.pendingFingerprint = null;
@@ -157,19 +172,39 @@ export class TotpEnrollmentLinkService {
     return `${first.toString(16)}${second.toString(16)}`;
   }
 
-  private handleEnrollmentUri(uri: string): void {
+  /**
+   * Lit une URI `otpauth://totp/...` (deeplink ou QR code) et en extrait le compte TOTP.
+   * Renvoie null si l'URI est invalide ou n'est pas un TOTP.
+   */
+  private parseTotpUri(uri: string): TotpAccount | null {
     let totp: OTPAuth.HOTP | OTPAuth.TOTP;
 
     try {
       totp = OTPAuth.URI.parse(uri);
     } catch {
       // L'URI contient le secret : elle ne doit jamais être logguée.
-      console.error("MFA: lien d'enrôlement TOTP invalide");
-      return;
+      console.error("MFA: URI d'enrôlement TOTP invalide");
+      return null;
     }
 
     if (!(totp instanceof OTPAuth.TOTP)) {
-      console.error("MFA: le lien d'enrôlement n'est pas un TOTP");
+      console.error("MFA: l'URI d'enrôlement n'est pas un TOTP");
+      return null;
+    }
+
+    return {
+      secret: totp.secret.base32,
+      name: totp.label,
+      issuer: totp.issuer,
+      algorithm: totp.algorithm,
+      digits: totp.digits,
+      period: totp.period,
+    };
+  }
+
+  private handleEnrollmentUri(uri: string): void {
+    const account = this.parseTotpUri(uri);
+    if (!account) {
       return;
     }
 
@@ -180,15 +215,6 @@ export class TotpEnrollmentLinkService {
     if (localStorage.getItem(HANDLED_ENROLLMENT_KEY) === fingerprint) {
       return;
     }
-
-    const account: TotpAccount = {
-      secret: totp.secret.base32,
-      name: totp.label,
-      issuer: totp.issuer,
-      algorithm: totp.algorithm,
-      digits: totp.digits,
-      period: totp.period,
-    };
 
     // Le listener natif s'exécute hors de la zone Angular : sans ce `run`,
     // l'`async` pipe ne serait pas ré-évalué.

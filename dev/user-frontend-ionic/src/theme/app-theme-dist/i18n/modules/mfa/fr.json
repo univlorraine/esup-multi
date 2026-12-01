@@ -57,5 +57,11 @@
     "TITLE": "Saisie manuelle",
     "SUBMIT": "Valider",
     "CANCEL": "Annuler"
+  },
+  "SCAN": {
+    "INSTRUCTIONS": "Placez le QR code dans le cadre",
+    "UNKNOWN": "QR code non reconnu",
+    "CAMERA_DENIED": "Autorisez l'accès à la caméra dans les Réglages pour scanner un QR code",
+    "ERROR": "Impossible de scanner le QR code"
   }
 }

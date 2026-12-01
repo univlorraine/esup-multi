@@ -39,6 +39,7 @@
 
 import { AsyncPipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   ActionSheetController,
   IonButton,
@@ -47,8 +48,10 @@ import {
   IonLabel,
   IonModal,
   NavController,
+  ToastController,
 } from '@ionic/angular';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { filter, firstValueFrom } from 'rxjs';
 import { CustomIconComponent, HeaderComponent } from '@multi/shared';
 import { MfaFactorComponent, MfaFactorMenuAction } from './mfa-factor/mfa-factor.component';
 import { MFA_CONFIG, MfaFactor, MfaModuleConfig } from './mfa.config';
@@ -81,9 +84,7 @@ export class MfaPage {
   private actionSheetController = inject(ActionSheetController);
   private navController = inject(NavController);
   private translateService = inject(TranslateService);
-
-  /** Enrôlement TOTP reçu par lien, en attente de confirmation par l'utilisateur. */
-  protected readonly pendingTotpEnrollment$ = this.mfaService.pendingTotpEnrollment$;
+  private toastController = inject(ToastController);
 
   protected readonly totpAccount$ = this.mfaService.totpAccount$;
 
@@ -96,8 +97,15 @@ export class MfaPage {
   /** Facteur dont le « Plus d'info » est ouvert. */
   protected infoFactor: MfaFactor | null = null;
 
-  /** Facteur en attente de confirmation de suppression. */
-  protected factorToDelete: MfaFactor | null = null;
+  constructor() {
+    // Enrôlement TOTP en attente (deep link ou scan) : on demande confirmation à l'utilisateur
+    this.mfaService.pendingTotpEnrollment$
+      .pipe(
+        filter((account): account is TotpAccount => account !== null),
+        takeUntilDestroyed(),
+      )
+      .subscribe((account) => void this.openTotpEnrollmentConfirm(account));
+  }
 
   protected onFactorAction(factor: MfaFactor, action: MfaFactorMenuAction): void {
     if (action === 'info') {
@@ -105,20 +113,74 @@ export class MfaPage {
       return;
     }
 
-    this.factorToDelete = factor;
+    void this.openFactorDeletionConfirm(factor);
   }
 
   protected closeFactorInfo(): void {
     this.infoFactor = null;
   }
 
-  protected cancelFactorDeletion(): void {
-    this.factorToDelete = null;
+  // Menu en bas d'écran : confirmer ou annuler l'enregistrement du compte TOTP
+  private async openTotpEnrollmentConfirm(account: TotpAccount) {
+    const existingAccount = await firstValueFrom(this.totpAccount$);
+    const enrollMessage = this.translateService.instant('MFA.FACTOR.TOTP.ENROLL');
+    // Avertit si un compte TOTP est déjà enregistré sur ce téléphone
+    const message = existingAccount
+      ? `${enrollMessage} ${this.translateService.instant('MFA.FACTOR.TOTP.ENROLL_OVERRIDE')}`
+      : enrollMessage;
+
+    const actionSheet = await this.actionSheetController.create({
+      header: this.translateService.instant('MFA.FACTOR.TOTP.TITLE'),
+      subHeader: message,
+      buttons: [
+        {
+          text: this.translateService.instant('MFA.ACTIONS.CONFIRM'),
+          data: 'confirm',
+        },
+        {
+          text: this.translateService.instant('MFA.ACTIONS.CANCEL'),
+          role: 'cancel',
+        },
+      ],
+    });
+    await actionSheet.present();
+
+    const { data } = await actionSheet.onDidDismiss();
+    if (data === 'confirm') {
+      this.confirmTotpEnrollment(account);
+    } else {
+      this.mfaService.cancelTotpEnrollment();
+    }
   }
 
-  protected deleteFactor(factor: MfaFactor): void {
-    this.factorToDelete = null;
+  // Menu en bas d'écran : confirmer ou annuler la suppression de la méthode
+  private async openFactorDeletionConfirm(factor: MfaFactor) {
+    const deleteKey = `MFA.FACTOR.${factor.id.toUpperCase()}.DELETE`;
 
+    const actionSheet = await this.actionSheetController.create({
+      header: this.translateService.instant(`${deleteKey}.TITLE`),
+      subHeader: this.translateService.instant(`${deleteKey}.CONTENT`),
+      buttons: [
+        {
+          text: this.translateService.instant('MFA.ACTIONS.DELETE'),
+          role: 'destructive',
+          data: 'delete',
+        },
+        {
+          text: this.translateService.instant('MFA.ACTIONS.CANCEL'),
+          role: 'cancel',
+        },
+      ],
+    });
+    await actionSheet.present();
+
+    const { data } = await actionSheet.onDidDismiss();
+    if (data === 'delete') {
+      this.deleteFactor(factor);
+    }
+  }
+
+  private deleteFactor(factor: MfaFactor): void {
     this.mfaService.deleteFactor(factor).subscribe({
       next: () => {
         this.totpJustEnrolled = false;
@@ -127,21 +189,13 @@ export class MfaPage {
     });
   }
 
-  protected confirmTotpEnrollment(account: TotpAccount | null): void {
-    if (!account) {
-      return;
-    }
-
+  private confirmTotpEnrollment(account: TotpAccount): void {
     this.mfaService.enrollTotp(account).subscribe({
       next: () => {
         this.totpJustEnrolled = true;
       },
       error: (e) => console.error("MFA: impossible d'enregistrer le compte TOTP", e),
     });
-  }
-
-  protected cancelTotpEnrollment(): void {
-    this.mfaService.cancelTotpEnrollment();
   }
 
   // Menu en bas d'écran : scanner un QR code, saisir la clé manuellement ou annuler
@@ -174,8 +228,30 @@ export class MfaPage {
     }
   }
 
+  // Scanne un QR code puis informe l'utilisateur du résultat
   private async scanQRCode() {
-    // const scannedUrl = await this.mfaService.scanQrCode();
-    // todo
+    try {
+      const result = await this.mfaService.enrollFromQrCode();
+      switch (result) {
+        case 'unknown':
+          await this.showToast('MFA.SCAN.UNKNOWN');
+          break;
+        case 'cameraDenied':
+          await this.showToast('MFA.SCAN.CAMERA_DENIED');
+          break;
+      }
+    } catch (error) {
+      console.error('MFA: erreur pendant le scan du QR code', error);
+      await this.showToast('MFA.SCAN.ERROR');
+    }
+  }
+
+  private async showToast(messageKey: string, duration = 3000) {
+    const toast = await this.toastController.create({
+      message: this.translateService.instant(messageKey),
+      duration,
+      icon: 'alert-circle-outline',
+    });
+    await toast.present();
   }
 }

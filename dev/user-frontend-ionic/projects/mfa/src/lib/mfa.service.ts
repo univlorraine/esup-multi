@@ -38,11 +38,42 @@
  */
 
 import { inject, Injectable } from '@angular/core';
+import {
+  CapacitorBarcodeScanner,
+  CapacitorBarcodeScannerTypeHint,
+} from '@capacitor/barcode-scanner';
+import { TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, defaultIfEmpty, Observable, of } from 'rxjs';
 import { map, shareReplay, switchMap, tap } from 'rxjs/operators';
 import { MFA_CONFIG, MfaFactor, MfaModuleConfig } from './mfa.config';
 import { TotpEnrollmentLinkService } from './totp/totp-enrollment-link.service';
 import { TotpAccount, TotpRepository } from './totp/totp.repository';
+
+/**
+ * Code d'erreur retourné par barcode-scanner lorsque l'utilisateur annule le scan
+ */
+const CANCEL_SCAN_CODE = 'OS-PLUG-BARC-0006';
+/**
+ * Code d'erreur retourné par barcode-scanner lorsque l'accès à la caméra est refusé
+ */
+const CAMERA_DENIED_SCAN_CODE = 'OS-PLUG-BARC-0007';
+/**
+ * Préfixe de l'url concernant le TOTP
+ */
+const TOTP_URI_PREFIX = 'otpauth://totp/';
+
+/**
+ * Résultat d'un enrôlement par QR code, pour que la page affiche le bon message :
+ * la méthode reconnue, 'unknown' si le QR code n'est pas reconnu, 'cancelled' si le scan est annulé,
+ * 'cameraDenied' si l'accès à la caméra est refusé.
+ */
+export type QrCodeEnrollmentResult = MfaFactor['id'] | 'unknown' | 'cancelled' | 'cameraDenied';
+
+/**
+ * Résultat du scan : le contenu lu, ou la raison pour laquelle il n'y en a pas.
+ */
+type QrCodeScanResult =
+  { status: 'scanned'; qrContent: string } | { status: 'cancelled' | 'cameraDenied' };
 
 @Injectable({
   providedIn: 'root',
@@ -51,6 +82,7 @@ export class MfaService {
   private readonly config = inject<MfaModuleConfig>(MFA_CONFIG);
   private readonly totpRepository = inject(TotpRepository);
   private readonly totpEnrollmentLinkService = inject(TotpEnrollmentLinkService);
+  private readonly translateService = inject(TranslateService);
 
   private readonly totpAccountRefreshSubject = new BehaviorSubject<void>(undefined);
 
@@ -77,6 +109,29 @@ export class MfaService {
     map((factors) => factors.filter(({ enabled }) => enabled).map(({ factor }) => factor)),
     defaultIfEmpty([]),
   );
+
+  /**
+   * Scanne un QR code et lance l'enrôlement de la méthode correspondante.
+   */
+  public async enrollFromQrCode(): Promise<QrCodeEnrollmentResult> {
+    const scan = await this.scanQrCode();
+    if (scan.status !== 'scanned') {
+      return scan.status;
+    }
+
+    const qrContent = scan.qrContent;
+    const factorId = this.getFactorIdFromQrContent(qrContent);
+    switch (factorId) {
+      case 'totp':
+        // Ouvre la fenêtre de confirmation de l'écran MFA
+        return this.totpEnrollmentLinkService.setPendingEnrollment(qrContent) ? 'totp' : 'unknown';
+      case 'push':
+        // TODO push
+        return 'push';
+      default:
+        return 'unknown';
+    }
+  }
 
   /**
    * Enregistre un compte TOTP et rafraîchit l'état des facteurs.
@@ -111,5 +166,41 @@ export class MfaService {
   /** Force la relecture du compte TOTP (utile après un enrôlement manuel). */
   public refreshTotpAccount(): void {
     this.totpAccountRefreshSubject.next();
+  }
+
+  /**
+   * Ouvre la caméra et renvoie le contenu du QR code,
+   * ou la raison de l'échec si l'utilisateur annule ou refuse l'accès à la caméra.
+   */
+  private async scanQrCode(): Promise<QrCodeScanResult> {
+    try {
+      const result = await CapacitorBarcodeScanner.scanBarcode({
+        hint: CapacitorBarcodeScannerTypeHint.QR_CODE,
+        scanInstructions: this.translateService.instant('MFA.SCAN.INSTRUCTIONS'),
+      });
+      return { status: 'scanned', qrContent: result.ScanResult };
+    } catch (error) {
+      const code = (error as { code?: string }).code;
+      if (code === CANCEL_SCAN_CODE) {
+        return { status: 'cancelled' };
+      }
+      if (code === CAMERA_DENIED_SCAN_CODE) {
+        return { status: 'cameraDenied' };
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Indique à quelle méthode correspond le contenu d'un QR code scanné.
+   * Renvoie null si le QR code n'est pas reconnu.
+   */
+  private getFactorIdFromQrContent(qrContent: string): MfaFactor['id'] | null {
+    if (qrContent.trim().toLowerCase().startsWith(TOTP_URI_PREFIX)) {
+      return 'totp';
+    }
+
+    // TODO push : format du QR code d'activation push à confirmer
+    return null;
   }
 }

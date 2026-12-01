@@ -57,5 +57,11 @@
     "TITLE": "Manual entry",
     "SUBMIT": "Confirm",
     "CANCEL": "Cancel"
+  },
+  "SCAN": {
+    "INSTRUCTIONS": "Place the QR code inside the frame",
+    "UNKNOWN": "QR code not recognised",
+    "CAMERA_DENIED": "Allow camera access in Settings to scan a QR code",
+    "ERROR": "Unable to scan the QR code"
   }
 }
