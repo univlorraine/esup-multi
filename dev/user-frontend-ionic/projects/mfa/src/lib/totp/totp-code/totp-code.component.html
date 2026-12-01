@@ -5,7 +5,17 @@
     <p class="mfa-totp-code-account">{{ account.name }}</p>
   }
 
-  <p class="mfa-totp-code-value">{{ formattedCode }}</p>
+  <div class="mfa-totp-code-container">
+    <p class="mfa-totp-code-value">{{ formattedCode }}</p>
+    <ion-button
+      class="mfa-totp-code-copy"
+      fill="clear"
+      aria-label="{{ 'MFA.FACTOR.TOTP.COPY' | translate }}"
+      (click)="setCodeInClipboard()"
+    >
+      <ion-icon name="copy-outline" slot="icon-only" />
+    </ion-button>
+  </div>
 
   <ion-progress-bar [value]="progress" />
 

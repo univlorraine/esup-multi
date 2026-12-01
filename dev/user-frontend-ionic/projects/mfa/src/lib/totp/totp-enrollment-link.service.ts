@@ -173,37 +173,26 @@ export class TotpEnrollmentLinkService {
   }
 
   /**
-   * Lit une URI `otpauth://totp/...` (deeplink ou QR code) et en extrait le compte TOTP.
+   * Lit une URI d'enrôlement TOTP (deep link ou QR code) et en extrait le compte :
+   * format standard `otpauth://totp/...` ou schéma personnalisé `esupmulti://mfa/totp?...`.
    * Renvoie null si l'URI est invalide ou n'est pas un TOTP.
    */
   private parseTotpUri(uri: string): TotpAccount | null {
-    let totp: OTPAuth.HOTP | OTPAuth.TOTP;
-
-    try {
-      totp = OTPAuth.URI.parse(uri);
-    } catch {
-      // L'URI contient le secret : elle ne doit jamais être logguée.
-      console.error("MFA: URI d'enrôlement TOTP invalide");
-      return null;
+    if (uri.startsWith('otpauth://')) {
+      return this.getTotpAccountFromOtpAuthUri(uri);
     }
 
-    if (!(totp instanceof OTPAuth.TOTP)) {
-      console.error("MFA: l'URI d'enrôlement n'est pas un TOTP");
-      return null;
+    const url = URL.parse(uri);
+    if (url && url.hostname === 'mfa' && url.pathname === '/totp') {
+      return this.getTotpAccountFromCustomSchemeUri(url);
     }
 
-    return {
-      secret: totp.secret.base32,
-      name: totp.label,
-      issuer: totp.issuer,
-      algorithm: totp.algorithm,
-      digits: totp.digits,
-      period: totp.period,
-    };
+    return null;
   }
 
   private handleEnrollmentUri(uri: string): void {
     const account = this.parseTotpUri(uri);
+
     if (!account) {
       return;
     }
@@ -223,6 +212,51 @@ export class TotpEnrollmentLinkService {
       this.pendingEnrollmentSubject.next(account);
       void this.redirectToMfa();
     });
+  }
+
+  private getTotpAccountFromOtpAuthUri(uri: string): TotpAccount | null {
+    let totp: OTPAuth.HOTP | OTPAuth.TOTP;
+
+    try {
+      totp = OTPAuth.URI.parse(uri);
+    } catch {
+      return null;
+    }
+
+    if (!(totp instanceof OTPAuth.TOTP)) {
+      return null;
+    }
+
+    return {
+      secret: totp.secret.base32,
+      name: totp.label,
+      issuer: totp.issuer,
+      algorithm: totp.algorithm,
+      digits: totp.digits,
+      period: totp.period,
+    };
+  }
+
+  private getTotpAccountFromCustomSchemeUri(uri: URL): TotpAccount | null {
+    const secret = uri.searchParams.get('secret');
+    const name = uri.searchParams.get('name');
+    const issuer = uri.searchParams.get('issuer');
+    const algorithm = uri.searchParams.get('algorithm');
+    if (!secret || !name || !issuer || !algorithm) {
+      console.error('Custom scheme URI not well formed for mfa/totp');
+      return null;
+    }
+    const digits = Number(uri.searchParams.get('digits')) || 6;
+    const period = Number(uri.searchParams.get('period')) || 30;
+
+    return {
+      secret,
+      name,
+      issuer,
+      algorithm,
+      digits,
+      period,
+    };
   }
 
   /**

@@ -8,6 +8,7 @@
     "OTP_MANAGER": "Choose my strong authentication methods"
   },
   "ADD_BY_QR": "I already have a QR code",
+  "FACTOR_OPTIONS": "Options",
   "ACTIONS": {
     "CONFIRM": "Confirm",
     "CANCEL": "Cancel",
@@ -28,6 +29,7 @@
         "TITLE": "Delete the temporary code?",
         "CONTENT": "This device will no longer be synchronised for the temporary code. You will not be able to sign in with this second factor until you enrol it again."
       },
+      "COPY": "Copy code",
       "SECRET": "Secret key",
       "SECRET_HELP": "It is shown below the QR code generated on your strong authentication portal",
       "SECRET_INVALID": "Invalid secret key: only letters A to Z and digits 2 to 7 are allowed"

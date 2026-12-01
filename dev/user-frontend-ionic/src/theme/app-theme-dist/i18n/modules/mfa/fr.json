@@ -8,6 +8,7 @@
     "OTP_MANAGER": "Choisir mes méthodes d'authentification renforcée"
   },
   "ADD_BY_QR": "J'ai déjà un Qrcode",
+  "FACTOR_OPTIONS": "Options",
   "ACTIONS": {
     "CONFIRM": "Confirmer",
     "CANCEL": "Annuler",
@@ -28,6 +29,7 @@
         "TITLE": "Supprimer le code temporaire ?",
         "CONTENT": "Cet appareil ne sera plus synchronisé pour le code temporaire. Vous ne pourrez plus vous connecter avec ce second facteur tant que vous ne l'aurez pas réenrôlé."
       },
+      "COPY": "Copier le code",
       "SECRET": "Clé secrète",
       "SECRET_HELP": "Elle figure sous le QR code généré sur votre portail d'authentification renforcée",
       "SECRET_INVALID": "Clé secrète invalide : seuls les lettres A à Z et les chiffres 2 à 7 sont autorisés"
