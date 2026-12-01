@@ -53,7 +53,12 @@ import {
 } from '@ionic/angular';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { filter, firstValueFrom } from 'rxjs';
-import { CustomIconComponent, HeaderComponent } from '@multi/shared';
+import {
+  CustomIconComponent,
+  HeaderComponent,
+  MultiTenantService,
+  NavigationService,
+} from '@multi/shared';
 import { MfaFactorComponent, MfaFactorMenuAction } from './mfa-factor/mfa-factor.component';
 import { MFA_CONFIG, MfaFactor, MfaModuleConfig } from './mfa.config';
 import { MfaService } from './mfa.service';
@@ -87,6 +92,8 @@ export class MfaPage {
   private translateService = inject(TranslateService);
   private toastController = inject(ToastController);
   private platform = inject(Platform);
+  private multiTenantService = inject(MultiTenantService);
+  private navigationService = inject(NavigationService);
 
   protected readonly totpAccount$ = this.mfaService.totpAccount$;
 
@@ -95,6 +102,9 @@ export class MfaPage {
 
   /** Affiche le rappel OTP-Manager uniquement juste après un enrôlement. */
   protected readonly totpJustEnrolled$ = this.mfaService.totpJustEnrolled$;
+
+  /** Adresse d'OTP-Manager de l'établissement, null si elle n'est pas configurée. */
+  protected readonly otpManagerUrl = this.getOtpManagerUrl();
 
   /** Facteur dont le « Plus d'info » est ouvert. */
   protected infoFactor: MfaFactor | null = null;
@@ -130,6 +140,23 @@ export class MfaPage {
 
   protected closeFactorInfo(): void {
     this.infoFactor = null;
+  }
+
+  // Ouvre OTP-Manager dans le navigateur du téléphone
+  protected openOtpManager(): void {
+    if (this.otpManagerUrl) {
+      void this.navigationService.openExternalLink(this.otpManagerUrl);
+    }
+  }
+
+  // Lit l'adresse dans la configuration du tenant
+  private getOtpManagerUrl(): string | null {
+    try {
+      return this.multiTenantService.getModuleConfiguration('mfa.otpManagerUrl');
+    } catch {
+      // Configuration absente : le bouton est masqué
+      return null;
+    }
   }
 
   // Menu en bas d'écran : confirmer ou annuler l'enregistrement du compte TOTP

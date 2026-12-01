@@ -104,6 +104,9 @@ export const environment = {
             latitude: 48.8533249,
           },
         },
+        mfa: {
+          otpManagerUrl: 'https://esup-otp-manager.mon-etablissement.fr',
+        },
         reservation: {
           ssoServiceName: 'https://mon-espace-de-resa.fr',
           ssoUrlTemplate: 'https://mon-espace-de-resa.fr/auth?ticket={st}',
@@ -166,6 +169,11 @@ export const environment = {
     provideStaticPages(),
     provideUnreadMail(),
     provideMfa({
+      icon: {
+        ionIcon: '',
+        iconSvgDark: '',
+        iconSvgLight: '',
+      },
       availableFactors: [
         {
           id: 'totp',
