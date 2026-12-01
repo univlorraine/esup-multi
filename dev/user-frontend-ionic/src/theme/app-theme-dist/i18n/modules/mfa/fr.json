@@ -7,6 +7,9 @@
     "MESSAGE": "Votre smartphone n'est synchronisé comme second facteur d'aucune méthode d'authentification renforcée.",
     "OTP_MANAGER": "Choisir mes méthodes d'authentification renforcée"
   },
+  "WEB": {
+    "MESSAGE": "L'authentification renforcée ne peut pas être configurée depuis la version web. Installez l'application sur votre smartphone pour l'utiliser comme second facteur d'authentification."
+  },
   "ADD_BY_QR": "J'ai déjà un Qrcode",
   "FACTOR_OPTIONS": "Options",
   "ACTIONS": {

@@ -40,6 +40,7 @@
 import { AsyncPipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Capacitor } from '@capacitor/core';
 import {
   ActionSheetController,
   IonButton,
@@ -102,6 +103,9 @@ export class MfaPage {
 
   /** Affiche le rappel OTP-Manager uniquement juste après un enrôlement. */
   protected readonly totpJustEnrolled$ = this.mfaService.totpJustEnrolled$;
+
+  /** L'enrôlement n'est possible que sur mobile. */
+  protected readonly isNativePlatform = Capacitor.isNativePlatform();
 
   /** Adresse d'OTP-Manager de l'établissement, null si elle n'est pas configurée. */
   protected readonly otpManagerUrl = this.getOtpManagerUrl();

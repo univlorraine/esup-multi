@@ -39,7 +39,21 @@
 
 <app-header />
 <ion-content class="ion-padding ion-text-center">
-  @if (activeFactors$ | async; as activeFactors) {
+  @if (!isNativePlatform) {
+    <!-- Pas de MFA en Web -->
+    <div class="mfa-header">
+      @if (config.icon) {
+        <app-custom-icon
+          [icon]="config.icon.ionIcon"
+          [iconSvgLight]="config.icon.iconSvgLight"
+          [iconSvgDark]="config.icon.iconSvgDark"
+          size="2rem"
+        />
+      }
+      <h2>{{ 'MFA.NONE_ACTIVE.TITLE' | translate }}</h2>
+    </div>
+    <p>{{ 'MFA.WEB.MESSAGE' | translate }}</p>
+  } @else if (activeFactors$ | async; as activeFactors) {
     <div class="mfa-header">
       @if (config.icon) {
         <app-custom-icon

@@ -7,6 +7,9 @@
     "MESSAGE": "Your smartphone is not synchronised as a second factor for any strong authentication method.",
     "OTP_MANAGER": "Choose my strong authentication methods"
   },
+  "WEB": {
+    "MESSAGE": "Strong authentication cannot be set up from the web version. Install the app on your smartphone to use it as a second authentication factor."
+  },
   "ADD_BY_QR": "I already have a QR code",
   "FACTOR_OPTIONS": "Options",
   "ACTIONS": {
