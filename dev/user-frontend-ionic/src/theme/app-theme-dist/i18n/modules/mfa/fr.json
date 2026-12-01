@@ -27,9 +27,11 @@
       "INFO": "La méthode code temporaire fournit un code de sécurité qui se renouvelle automatiquement toutes les 30 secondes. L'utilisateur doit saisir ce code en complément de son mot de passe afin de confirmer son identité.\n\nCe mécanisme renforce la sécurité en rendant l'accès beaucoup plus difficile pour un tiers non autorisé.\n\nPour activer cette méthode, scanner le QRCode affiché sur le portail de gestion de l'authentification renforcée.",
       "DELETE": {
         "TITLE": "Supprimer le code temporaire ?",
-        "CONTENT": "Cet appareil ne sera plus synchronisé pour le code temporaire. Vous ne pourrez plus vous connecter avec ce second facteur tant que vous ne l'aurez pas réenrôlé."
+        "CONTENT": "Cet appareil ne sera plus synchronisé pour le code temporaire. Vous ne pourrez plus vous connecter avec ce second facteur tant que vous ne l'aurez pas réenrôlé.",
+        "SUCCESS": "Le code temporaire a été supprimé de cet appareil"
       },
       "COPY": "Copier le code",
+      "COPIED": "Code copié",
       "SECRET": "Clé secrète",
       "SECRET_HELP": "Elle figure sous le QR code généré sur votre portail d'authentification renforcée",
       "SECRET_INVALID": "Clé secrète invalide : seuls les lettres A à Z et les chiffres 2 à 7 sont autorisés"
@@ -40,7 +42,8 @@
       "INFO": "L'authentification par notification sur smartphone envoie une notification sur le mobile de l'utilisateur lorsqu'une connexion est tentée. L'utilisateur doit alors approuver ou refuser la demande via l'application dédiée. Ce procédé ajoute une couche de sécurité en exigeant une validation explicite sur un appareil personnel.\n\nPour activer cette méthode, scanner le QRCode affiché sur le portail de gestion de l'authentification renforcée.",
       "DELETE": {
         "TITLE": "Supprimer les notifications ?",
-        "CONTENT": "Cet appareil ne recevra plus de notification d'authentification. Vous ne pourrez plus vous connecter avec ce second facteur tant que vous ne l'aurez pas réenrôlé."
+        "CONTENT": "Cet appareil ne recevra plus de notification d'authentification. Vous ne pourrez plus vous connecter avec ce second facteur tant que vous ne l'aurez pas réenrôlé.",
+        "SUCCESS": "Les notifications ont été supprimées de cet appareil"
       },
       "NAME": "Nom de compte",
       "NAME_REQUIRED": "Nom de compte requis",

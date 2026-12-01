@@ -27,9 +27,11 @@
       "INFO": "The temporary code method provides a security code that is automatically renewed every 30 seconds. The user must enter this code in addition to their password to confirm their identity.\n\nThis mechanism strengthens security by making access much more difficult for an unauthorised third party.\n\nTo activate this method, scan the QR code displayed on the strong authentication management portal.",
       "DELETE": {
         "TITLE": "Delete the temporary code?",
-        "CONTENT": "This device will no longer be synchronised for the temporary code. You will not be able to sign in with this second factor until you enrol it again."
+        "CONTENT": "This device will no longer be synchronised for the temporary code. You will not be able to sign in with this second factor until you enrol it again.",
+        "SUCCESS": "The temporary code has been removed from this device"
       },
       "COPY": "Copy code",
+      "COPIED": "Code copied",
       "SECRET": "Secret key",
       "SECRET_HELP": "It is shown below the QR code generated on your strong authentication portal",
       "SECRET_INVALID": "Invalid secret key: only letters A to Z and digits 2 to 7 are allowed"
@@ -40,7 +42,8 @@
       "INFO": "Smartphone notification authentication sends a notification to the user's phone when a sign-in is attempted. The user must then approve or decline the request through the dedicated application. This process adds a layer of security by requiring explicit validation on a personal device.\n\nTo activate this method, scan the QR code displayed on the strong authentication management portal.",
       "DELETE": {
         "TITLE": "Delete notifications?",
-        "CONTENT": "This device will no longer receive authentication notifications. You will not be able to sign in with this second factor until you enrol it again."
+        "CONTENT": "This device will no longer receive authentication notifications. You will not be able to sign in with this second factor until you enrol it again.",
+        "SUCCESS": "Notifications have been removed from this device"
       },
       "NAME": "Account name",
       "NAME_REQUIRED": "Account name required",

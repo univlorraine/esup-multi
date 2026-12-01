@@ -39,18 +39,22 @@
 
 <app-header />
 <ion-content class="ion-padding ion-text-center">
-  @if (config.icon) {
-    <app-custom-icon
-      [icon]="config.icon.ionIcon"
-      [iconSvgLight]="config.icon.iconSvgLight"
-      [iconSvgDark]="config.icon.iconSvgDark"
-      size="4rem"
-    />
-  }
-
   @if (activeFactors$ | async; as activeFactors) {
+    <div class="mfa-header">
+      @if (config.icon) {
+        <app-custom-icon
+          [icon]="config.icon.ionIcon"
+          [iconSvgLight]="config.icon.iconSvgLight"
+          [iconSvgDark]="config.icon.iconSvgDark"
+          size="2rem"
+        />
+      }
+      <h2>
+        {{ (activeFactors.length === 0 ? 'MFA.NONE_ACTIVE.TITLE' : 'MFA.TITLE') | translate }}
+      </h2>
+    </div>
+
     @if (activeFactors.length === 0) {
-      <h2>{{ 'MFA.NONE_ACTIVE.TITLE' | translate }}</h2>
       <p>{{ 'MFA.NONE_ACTIVE.INTRO' | translate }}</p>
       <p>{{ 'MFA.NONE_ACTIVE.MESSAGE' | translate }}</p>
 
@@ -74,7 +78,6 @@
         <ion-label>{{ 'MFA.ADD_BY_QR' | translate }}</ion-label>
       </ion-button>
     } @else {
-      <h2>{{ 'MFA.TITLE' | translate }}</h2>
       <p>{{ 'MFA.INTRO' | translate }}</p>
 
       @for (activeFactor of activeFactors; track activeFactor.id) {

@@ -184,6 +184,10 @@ export class MfaPage {
     this.mfaService.deleteFactor(factor).subscribe({
       next: () => {
         this.totpJustEnrolled = false;
+        void this.showToast(
+          `MFA.FACTOR.${factor.id.toUpperCase()}.DELETE.SUCCESS`,
+          'checkmark-circle-outline',
+        );
       },
       error: () => console.error('MFA: impossible de supprimer le facteur', factor.id),
     });
@@ -246,11 +250,11 @@ export class MfaPage {
     }
   }
 
-  private async showToast(messageKey: string, duration = 3000) {
+  private async showToast(messageKey: string, icon = 'alert-circle-outline') {
     const toast = await this.toastController.create({
       message: this.translateService.instant(messageKey),
-      duration,
-      icon: 'alert-circle-outline',
+      duration: 3000,
+      icon,
     });
     await toast.present();
   }

@@ -37,10 +37,18 @@
  * termes.
  */
 
-import { Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges } from '@angular/core';
+import {
+  Component,
+  inject,
+  Input,
+  OnChanges,
+  OnDestroy,
+  OnInit,
+  SimpleChanges,
+} from '@angular/core';
 import { Clipboard } from '@capacitor/clipboard';
-import { IonButton, IonIcon, IonProgressBar } from '@ionic/angular';
-import { TranslatePipe } from '@ngx-translate/core';
+import { IonButton, IonIcon, IonProgressBar, ToastController } from '@ionic/angular';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import * as OTPAuth from 'otpauth';
 import { TotpAccount } from '../totp.repository';
 
@@ -61,6 +69,9 @@ const TICK_INTERVAL_MS = 1000;
 })
 export class TotpCodeComponent implements OnInit, OnChanges, OnDestroy {
   @Input({ required: true }) account!: TotpAccount;
+
+  private toastController = inject(ToastController);
+  private translateService = inject(TranslateService);
 
   protected code = '';
   protected remainingSeconds = 0;
@@ -109,10 +120,23 @@ export class TotpCodeComponent implements OnInit, OnChanges, OnDestroy {
     return `${this.code.slice(0, half)} ${this.code.slice(half)}`.trim();
   }
 
-  protected setCodeInClipboard(): void {
-    void Clipboard.write({
-      string: this.code,
+  // Copie le code puis confirme à l'utilisateur (le code n'est jamais loggué)
+  protected async setCodeInClipboard(): Promise<void> {
+    try {
+      await Clipboard.write({
+        string: this.code,
+      });
+    } catch {
+      console.error('MFA: impossible de copier le code TOTP');
+      return;
+    }
+
+    const toast = await this.toastController.create({
+      message: this.translateService.instant('MFA.FACTOR.TOTP.COPIED'),
+      duration: 1500,
+      icon: 'checkmark-circle-outline',
     });
+    await toast.present();
   }
 
   private get periodSeconds(): number {
