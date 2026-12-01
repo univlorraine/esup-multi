@@ -48,6 +48,7 @@ import {
   IonLabel,
   IonModal,
   NavController,
+  Platform,
   ToastController,
 } from '@ionic/angular';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -85,6 +86,7 @@ export class MfaPage {
   private navController = inject(NavController);
   private translateService = inject(TranslateService);
   private toastController = inject(ToastController);
+  private platform = inject(Platform);
 
   protected readonly totpAccount$ = this.mfaService.totpAccount$;
 
@@ -92,7 +94,7 @@ export class MfaPage {
   protected readonly activeFactors$ = this.mfaService.activeFactors$;
 
   /** Affiche le rappel OTP-Manager uniquement juste après un enrôlement. */
-  protected totpJustEnrolled = false;
+  protected readonly totpJustEnrolled$ = this.mfaService.totpJustEnrolled$;
 
   /** Facteur dont le « Plus d'info » est ouvert. */
   protected infoFactor: MfaFactor | null = null;
@@ -105,6 +107,16 @@ export class MfaPage {
         takeUntilDestroyed(),
       )
       .subscribe((account) => void this.openTotpEnrollmentConfirm(account));
+
+    // Rappel OTP-Manager masqué quand l'app passe en arrière-plan
+    this.platform.pause
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.mfaService.clearTotpJustEnrolled());
+  }
+
+  // Rappel OTP-Manager masqué dès qu'on quitte la page
+  ionViewDidLeave() {
+    this.mfaService.clearTotpJustEnrolled();
   }
 
   protected onFactorAction(factor: MfaFactor, action: MfaFactorMenuAction): void {
@@ -182,22 +194,17 @@ export class MfaPage {
 
   private deleteFactor(factor: MfaFactor): void {
     this.mfaService.deleteFactor(factor).subscribe({
-      next: () => {
-        this.totpJustEnrolled = false;
+      next: () =>
         void this.showToast(
           `MFA.FACTOR.${factor.id.toUpperCase()}.DELETE.SUCCESS`,
           'checkmark-circle-outline',
-        );
-      },
+        ),
       error: () => console.error('MFA: impossible de supprimer le facteur', factor.id),
     });
   }
 
   private confirmTotpEnrollment(account: TotpAccount): void {
     this.mfaService.enrollTotp(account).subscribe({
-      next: () => {
-        this.totpJustEnrolled = true;
-      },
       error: (e) => console.error("MFA: impossible d'enregistrer le compte TOTP", e),
     });
   }

@@ -23,6 +23,7 @@
       "ENROLL": "Voulez-vous synchroniser votre smartphone pour l'affichage du code temporaire ?",
       "ENROLL_OVERRIDE": "Un code temporaire est déjà enregistré sur cet appareil. Continuer le remplacera.",
       "ENROLL_CONFIRM": "Pour finaliser l'enregistrement de cet appareil, recopiez le code temporaire sur le portail OTP-Manager.",
+      "ENROLL_ERROR": "Impossible d'enregistrer le code temporaire",
       "REMAINING": "Nouveau code dans {{ seconds }} s",
       "INFO": "La méthode code temporaire fournit un code de sécurité qui se renouvelle automatiquement toutes les 30 secondes. L'utilisateur doit saisir ce code en complément de son mot de passe afin de confirmer son identité.\n\nCe mécanisme renforce la sécurité en rendant l'accès beaucoup plus difficile pour un tiers non autorisé.\n\nPour activer cette méthode, scanner le QRCode affiché sur le portail de gestion de l'authentification renforcée.",
       "DELETE": {

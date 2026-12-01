@@ -37,7 +37,7 @@
  * termes.
  */
 
-import { Component, EventEmitter, Output } from '@angular/core';
+import { Component, EventEmitter, inject, Output } from '@angular/core';
 import {
   AbstractControl,
   FormControl,
@@ -46,8 +46,11 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { IonButton, IonInput, IonItem, IonLabel, IonRow } from '@ionic/angular';
-import { TranslatePipe } from '@ngx-translate/core';
+import { IonButton, IonInput, IonItem, IonLabel, IonRow, ToastController } from '@ionic/angular';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { getAuthenticatedUsername } from '@multi/shared';
+import { MfaService } from '../../mfa.service';
+import { TotpAccount } from '../totp.repository';
 
 // Clé valide en base32 : lettres A à Z et chiffres 2 à 7
 const totpSecretValidator = (control: AbstractControl): ValidationErrors | null =>
@@ -65,13 +68,45 @@ const normalizeTotpSecret = (secret: string | null): string =>
 })
 export class TotpFormComponent {
   @Output() saved = new EventEmitter<void>();
+  private toastController = inject(ToastController);
+  private readonly mfaService = inject(MfaService);
+  private translateService = inject(TranslateService);
+
+  protected saving = false;
 
   totpForm = new FormGroup({
     secret: new FormControl('', [Validators.required, totpSecretValidator]),
   });
 
   onSubmit() {
-    // todo
-    // const secret = normalizeTotpSecret(this.totpForm.getRawValue().secret);
+    if (this.totpForm.invalid || this.saving) {
+      return;
+    }
+
+    this.saving = true;
+    this.mfaService.enrollTotp(this.buildTotpAccount()).subscribe({
+      next: () => this.saved.emit(),
+      error: async () => {
+        console.error("MFA: impossible d'enregistrer le compte TOTP");
+        this.saving = false;
+        const toast = await this.toastController.create({
+          message: this.translateService.instant('MFA.FACTOR.TOTP.ENROLL_ERROR'),
+          duration: 3000,
+          icon: 'alert-circle-outline',
+        });
+        await toast.present();
+      },
+    });
+  }
+
+  private buildTotpAccount(): TotpAccount {
+    return {
+      secret: normalizeTotpSecret(this.totpForm.getRawValue().secret),
+      name: getAuthenticatedUsername() ?? '',
+      issuer: '',
+      algorithm: 'SHA1',
+      digits: 6,
+      period: 30,
+    };
   }
 }

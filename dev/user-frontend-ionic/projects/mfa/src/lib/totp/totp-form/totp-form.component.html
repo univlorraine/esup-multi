@@ -53,7 +53,7 @@
   </ion-item>
 
   <ion-row class="ion-margin-top ion-padding-horizontal ion-justify-content-center">
-    <ion-button class="app-rectangle-button-1" type="submit" [disabled]="!totpForm.valid">
+    <ion-button class="app-rectangle-button-1" type="submit" [disabled]="!totpForm.valid || saving">
       <ion-label>{{ 'MFA.MANUAL.SUBMIT' | translate }}</ion-label>
     </ion-button>
   </ion-row>

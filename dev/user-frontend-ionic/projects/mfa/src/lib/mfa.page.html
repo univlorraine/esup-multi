@@ -88,7 +88,7 @@
         >
           @switch (activeFactor.id) {
             @case ('totp') {
-              @if (totpJustEnrolled) {
+              @if (totpJustEnrolled$ | async) {
                 <p class="mfa-totp-enroll-confirm">
                   {{ 'MFA.FACTOR.TOTP.ENROLL_CONFIRM' | translate }}
                 </p>

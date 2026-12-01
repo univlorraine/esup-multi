@@ -44,11 +44,10 @@ import {
   IonLabel,
   IonSegment,
   IonSegmentButton,
-  NavController,
   SegmentCustomEvent,
 } from '@ionic/angular';
 import { TranslatePipe } from '@ngx-translate/core';
-import { HeaderComponent } from '@multi/shared';
+import { HeaderComponent, NavigationService } from '@multi/shared';
 import { MfaFactor } from '../mfa.config';
 import { PushFormComponent } from '../push/push-form/push-form.component';
 import { TotpFormComponent } from '../totp/totp-form/totp-form.component';
@@ -70,7 +69,7 @@ import { TotpFormComponent } from '../totp/totp-form/totp-form.component';
   ],
 })
 export class MfaManualPage {
-  private navController = inject(NavController);
+  private navigationService = inject(NavigationService);
   protected selectedMethod: MfaFactor['id'] = 'totp';
 
   selectMethod(event: SegmentCustomEvent) {
@@ -78,6 +77,6 @@ export class MfaManualPage {
   }
 
   goBack() {
-    this.navController.navigateBack('/mfa');
+    this.navigationService.navigateBack();
   }
 }

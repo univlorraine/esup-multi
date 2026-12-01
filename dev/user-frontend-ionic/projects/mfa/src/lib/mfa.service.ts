@@ -85,6 +85,7 @@ export class MfaService {
   private readonly translateService = inject(TranslateService);
 
   private readonly totpAccountRefreshSubject = new BehaviorSubject<void>(undefined);
+  private readonly totpJustEnrolledSubject = new BehaviorSubject<boolean>(false);
 
   /** Enrôlement TOTP reçu par lien, en attente de confirmation par l'utilisateur. */
   public readonly pendingTotpEnrollment$ = this.totpEnrollmentLinkService.pendingEnrollment$;
@@ -94,6 +95,12 @@ export class MfaService {
       switchMap(() => this.totpRepository.getTotpAccount()),
       shareReplay({ bufferSize: 1, refCount: true }),
     );
+
+  /**
+   * Vrai juste après un enrôlement TOTP (scan, lien ou saisie manuelle),
+   * pour rappeler à l'utilisateur de finaliser l'activation sur OTP-Manager.
+   */
+  public readonly totpJustEnrolled$ = this.totpJustEnrolledSubject.asObservable();
 
   private readonly factorEnabled: Record<MfaFactor['id'], () => Observable<boolean>> = {
     totp: () => this.totpAccount$.pipe(map((account) => !!account)),
@@ -138,9 +145,12 @@ export class MfaService {
    * L'abonnement reste à la charge de l'appelant (feedback visuel, erreurs).
    */
   public enrollTotp(account: TotpAccount): Observable<void> {
-    return this.totpEnrollmentLinkService
-      .enroll(account)
-      .pipe(tap(() => this.refreshTotpAccount()));
+    return this.totpEnrollmentLinkService.enroll(account).pipe(
+      tap(() => {
+        this.totpJustEnrolledSubject.next(true);
+        this.refreshTotpAccount();
+      }),
+    );
   }
 
   /** Supprime le facteur demandé et rafraîchit l'état des facteurs. */
@@ -150,12 +160,18 @@ export class MfaService {
         return this.totpRepository.deleteTotpAccount().pipe(
           tap(() => {
             this.totpEnrollmentLinkService.forgetLastEnrollment();
+            this.clearTotpJustEnrolled();
             this.refreshTotpAccount();
           }),
         );
       default:
         return of(void 0);
     }
+  }
+
+  /** Masque le rappel OTP-Manager affiché après un enrôlement TOTP. */
+  public clearTotpJustEnrolled(): void {
+    this.totpJustEnrolledSubject.next(false);
   }
 
   /** Abandonne l'enrôlement TOTP en attente. */
