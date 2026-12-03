@@ -45,6 +45,7 @@ import * as OTPAuth from 'otpauth';
 import { BehaviorSubject, firstValueFrom, Observable } from 'rxjs';
 import { filter, tap } from 'rxjs/operators';
 import { MFA_CONFIG, MfaModuleConfig } from '../mfa.config';
+import { isValidTotpAccount, normalizeTotpSecret } from './totp-account.validation';
 import { TotpAccount, TotpRepository } from './totp.repository';
 
 /**
@@ -178,6 +179,17 @@ export class TotpEnrollmentLinkService {
    * Renvoie null si l'URI est invalide ou n'est pas un TOTP.
    */
   private parseTotpUri(uri: string): TotpAccount | null {
+    const account = this.readTotpUri(uri);
+
+    if (account && !isValidTotpAccount(account)) {
+      console.error('MFA: paramètres TOTP non pris en charge');
+      return null;
+    }
+
+    return account;
+  }
+
+  private readTotpUri(uri: string): TotpAccount | null {
     if (uri.startsWith('otpauth://')) {
       return this.getTotpAccountFromOtpAuthUri(uri);
     }
@@ -250,10 +262,10 @@ export class TotpEnrollmentLinkService {
     const period = Number(uri.searchParams.get('period')) || 30;
 
     return {
-      secret,
+      secret: normalizeTotpSecret(secret),
       name,
       issuer,
-      algorithm,
+      algorithm: algorithm.toUpperCase(),
       digits,
       period,
     };

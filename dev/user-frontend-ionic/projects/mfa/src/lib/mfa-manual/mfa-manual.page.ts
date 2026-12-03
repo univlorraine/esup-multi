@@ -48,7 +48,7 @@ import {
 } from '@ionic/angular';
 import { TranslatePipe } from '@ngx-translate/core';
 import { HeaderComponent, NavigationService } from '@multi/shared';
-import { MfaFactor } from '../mfa.config';
+import { MFA_CONFIG, MfaFactor, MfaModuleConfig } from '../mfa.config';
 import { PushFormComponent } from '../push/push-form/push-form.component';
 import { TotpFormComponent } from '../totp/totp-form/totp-form.component';
 
@@ -70,7 +70,13 @@ import { TotpFormComponent } from '../totp/totp-form/totp-form.component';
 })
 export class MfaManualPage {
   private navigationService = inject(NavigationService);
-  protected selectedMethod: MfaFactor['id'] = 'totp';
+  private readonly config = inject<MfaModuleConfig>(MFA_CONFIG);
+
+  /** Méthodes proposées dans l'application, dans l'ordre de la configuration. */
+  protected readonly factorIds = this.config.availableFactors.map((factor) => factor.id);
+  protected selectedMethod: MfaFactor['id'] = this.factorIds.includes('totp')
+    ? 'totp'
+    : this.factorIds[0];
 
   selectMethod(event: SegmentCustomEvent) {
     this.selectedMethod = event.detail.value as MfaFactor['id'];

@@ -24,6 +24,7 @@
       "TITLE": "Code temporaire",
       "DESCRIPTION": "Un code à 6 chiffres, renouvelé toutes les 30s, à saisir à la connexion",
       "ENROLL": "Voulez-vous synchroniser votre smartphone pour l'affichage du code temporaire ?",
+      "ENROLL_ACCOUNT": "Compte : {{ account }}.",
       "ENROLL_OVERRIDE": "Un code temporaire est déjà enregistré sur cet appareil. Continuer le remplacera.",
       "ENROLL_CONFIRM": "Pour finaliser l'enregistrement de cet appareil, recopiez le code temporaire sur le portail OTP-Manager.",
       "ENROLL_ERROR": "Impossible d'enregistrer le code temporaire",
@@ -38,7 +39,7 @@
       "COPIED": "Code copié",
       "SECRET": "Clé secrète",
       "SECRET_HELP": "Elle figure sous le QR code généré sur votre portail d'authentification renforcée",
-      "SECRET_INVALID": "Clé secrète invalide : seuls les lettres A à Z et les chiffres 2 à 7 sont autorisés"
+      "SECRET_INVALID": "Clé secrète invalide : au moins 16 caractères, uniquement les lettres A à Z et les chiffres 2 à 7"
     },
     "PUSH": {
       "TITLE": "Notification",

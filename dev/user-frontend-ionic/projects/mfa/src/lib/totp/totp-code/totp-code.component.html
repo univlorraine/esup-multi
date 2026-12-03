@@ -1,10 +1,4 @@
 <div class="mfa-totp-code">
-  @if (account.issuer) {
-    <p class="mfa-totp-code-account">{{ account.issuer }} — {{ account.name }}</p>
-  } @else {
-    <p class="mfa-totp-code-account">{{ account.name }}</p>
-  }
-
   <div class="mfa-totp-code-container">
     <p class="mfa-totp-code-value">{{ formattedCode }}</p>
     <ion-button

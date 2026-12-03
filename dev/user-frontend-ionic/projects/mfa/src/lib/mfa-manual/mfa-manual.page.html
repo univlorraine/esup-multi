@@ -41,22 +41,24 @@
 <ion-content class="ion-padding">
   <h2>{{ 'MFA.MANUAL.TITLE' | translate }}</h2>
 
-  <ion-segment [value]="selectedMethod" (ionChange)="selectMethod($event)">
-    <ion-segment-button value="totp">
-      <ion-label>{{ 'MFA.FACTOR.TOTP.TITLE' | translate }}</ion-label>
-    </ion-segment-button>
-
-    <ion-segment-button value="push" [disabled]="true">
-      <ion-label>{{ 'MFA.FACTOR.PUSH.TITLE' | translate }}</ion-label>
-    </ion-segment-button>
-  </ion-segment>
-
-  @if (selectedMethod === 'totp') {
-    <app-totp-form (saved)="goBack()" />
+  @if (factorIds.length > 1) {
+    <ion-segment [value]="selectedMethod" (ionChange)="selectMethod($event)">
+      @for (factorId of factorIds; track factorId) {
+        <!-- TODO push : réactiver la saisie manuelle push -->
+        <ion-segment-button [value]="factorId" [disabled]="factorId === 'push'">
+          <ion-label>{{ `MFA.FACTOR.${factorId.toUpperCase()}.TITLE` | translate }}</ion-label>
+        </ion-segment-button>
+      }
+    </ion-segment>
   }
 
-  @if (selectedMethod === 'push') {
-    <app-push-form (saved)="goBack()" />
+  @switch (selectedMethod) {
+    @case ('totp') {
+      <app-totp-form (saved)="goBack()" />
+    }
+    @case ('push') {
+      <app-push-form (saved)="goBack()" />
+    }
   }
 
   <ion-button class="mfa-manual-cancel" fill="clear" expand="block" (click)="goBack()">

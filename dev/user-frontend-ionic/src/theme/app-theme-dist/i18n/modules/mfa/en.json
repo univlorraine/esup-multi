@@ -24,6 +24,7 @@
       "TITLE": "Temporary code",
       "DESCRIPTION": "A 6-digit code, refreshed every 30 seconds, to be entered when logging in",
       "ENROLL": "Do you want to synchronise your smartphone to display the temporary code?",
+      "ENROLL_ACCOUNT": "Account: {{ account }}.",
       "ENROLL_OVERRIDE": "A temporary code is already registered on this device. Continuing will replace it.",
       "ENROLL_CONFIRM": "To complete the registration of this device, copy the temporary code into the OTP-Manager portal.",
       "ENROLL_ERROR": "The temporary code could not be saved",
@@ -38,7 +39,7 @@
       "COPIED": "Code copied",
       "SECRET": "Secret key",
       "SECRET_HELP": "It is shown below the QR code generated on your strong authentication portal",
-      "SECRET_INVALID": "Invalid secret key: only letters A to Z and digits 2 to 7 are allowed"
+      "SECRET_INVALID": "Invalid secret key: at least 16 characters, only letters A to Z and digits 2 to 7"
     },
     "PUSH": {
       "TITLE": "Notification",

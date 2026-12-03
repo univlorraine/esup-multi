@@ -166,7 +166,12 @@ export class MfaPage {
   // Menu en bas d'écran : confirmer ou annuler l'enregistrement du compte TOTP
   private async openTotpEnrollmentConfirm(account: TotpAccount) {
     const existingAccount = await firstValueFrom(this.totpAccount$);
-    const enrollMessage = this.translateService.instant('MFA.FACTOR.TOTP.ENROLL');
+    // Affiche le compte et l'émetteur, pour repérer un QR code d'un autre service
+    const accountLabel = account.issuer ? `${account.name} (${account.issuer})` : account.name;
+    const enrollMessage = [
+      this.translateService.instant('MFA.FACTOR.TOTP.ENROLL'),
+      this.translateService.instant('MFA.FACTOR.TOTP.ENROLL_ACCOUNT', { account: accountLabel }),
+    ].join(' ');
     // Avertit si un compte TOTP est déjà enregistré sur ce téléphone
     const message = existingAccount
       ? `${enrollMessage} ${this.translateService.instant('MFA.FACTOR.TOTP.ENROLL_OVERRIDE')}`

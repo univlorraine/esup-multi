@@ -50,15 +50,11 @@ import { IonButton, IonInput, IonItem, IonLabel, IonRow, ToastController } from 
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { getAuthenticatedUsername } from '@multi/shared';
 import { MfaService } from '../../mfa.service';
+import { isValidTotpSecret, normalizeTotpSecret } from '../totp-account.validation';
 import { TotpAccount } from '../totp.repository';
 
-// Clé valide en base32 : lettres A à Z et chiffres 2 à 7
 const totpSecretValidator = (control: AbstractControl): ValidationErrors | null =>
-  /^[A-Z2-7]+$/.test(normalizeTotpSecret(control.value)) ? null : { totpSecret: true };
-
-// Retire les espaces et les '=' et met en majuscules
-const normalizeTotpSecret = (secret: string | null): string =>
-  (secret ?? '').replace(/[\s=]/g, '').toUpperCase();
+  isValidTotpSecret(normalizeTotpSecret(control.value)) ? null : { totpSecret: true };
 
 @Component({
   selector: 'app-totp-form',
