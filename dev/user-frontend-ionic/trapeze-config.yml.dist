@@ -11,6 +11,11 @@ vars:
     default: "1"
   IOS_BUILD_NUMBER:
     default: "1"
+  # Module MFA : schéma des liens d'enrôlement (<schéma>://mfa/totp?... et <schéma>://mfa/push?...).
+  # Identique sur iOS et Android et propre à l'application (bundle id conseillé) pour éviter les conflits.
+  # Doit être en minuscules, sans "_" (caractères autorisés : lettres, chiffres, "+", "-", ".").
+  MFA_URL_SCHEME:
+    default: fr.esupportail.mobile.multi
 
 platforms:
   android:
@@ -44,20 +49,9 @@ platforms:
         attrs:
           android:fullBackupContent: '@xml/backup_rules'
           android:dataExtractionRules: '@xml/data_extraction_rules'
-      # Module MFA : liens d'enrôlement TOTP (otpauth://totp et esupmulti://mfa). Décommenter si le module MFA est utilisé.
+      # Module MFA : liens d'enrôlement TOTP / push ($MFA_URL_SCHEME://mfa). Décommenter si le module MFA est utilisé.
       #- file: AndroidManifest.xml
-      #  delete: "manifest/application/activity/intent-filter[data[@android:scheme='otpauth']]"
-      #- file: AndroidManifest.xml
-      #  target: "manifest/application/activity"
-      #  inject: |
-      #    <intent-filter>
-      #      <action android:name="android.intent.action.VIEW" />
-      #      <category android:name="android.intent.category.DEFAULT" />
-      #      <category android:name="android.intent.category.BROWSABLE" />
-      #      <data android:scheme="otpauth" android:host="totp" />
-      #    </intent-filter>
-      #- file: AndroidManifest.xml
-      #  delete: "manifest/application/activity/intent-filter[data[@android:scheme='esupmulti']]"
+      #  delete: "manifest/application/activity/intent-filter[data[@android:host='mfa']]"
       #- file: AndroidManifest.xml
       #  target: "manifest/application/activity"
       #  inject: |
@@ -65,7 +59,7 @@ platforms:
       #      <action android:name="android.intent.action.VIEW" />
       #      <category android:name="android.intent.category.DEFAULT" />
       #      <category android:name="android.intent.category.BROWSABLE" />
-      #      <data android:scheme="esupmulti" android:host="mfa" />
+      #      <data android:scheme="$MFA_URL_SCHEME" android:host="mfa" />
       #    </intent-filter>
     # Décommenter le bloc si utilisation des notifications
     #copy:
@@ -80,7 +74,7 @@ platforms:
     #copy:
     #  - src: ../../src/environments/firebase/ios/GoogleService-Info-prod.plist
     #    dest: App/GoogleService-Info.plist
-    # Module MFA : liens d'enrôlement TOTP (otpauth:// et esupmulti://). Décommenter si le module MFA est utilisé.
+    # Module MFA : liens d'enrôlement TOTP / push ($MFA_URL_SCHEME://mfa). Décommenter si le module MFA est utilisé.
     #plist:
     #  - replace: false
     #    xml: |
@@ -92,11 +86,10 @@ platforms:
     #        <array>
     #          <dict>
     #            <key>CFBundleURLName</key>
-    #            <string>fr.esupportail.mobile.multi.mfa.totp</string>
+    #            <string>$BUNDLE_ID.mfa</string>
     #            <key>CFBundleURLSchemes</key>
     #            <array>
-    #              <string>otpauth</string>
-    #              <string>esupmulti</string>
+    #              <string>$MFA_URL_SCHEME</string>
     #            </array>
     #          </dict>
     #        </array>

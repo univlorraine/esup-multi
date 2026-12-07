@@ -175,7 +175,7 @@ export class TotpEnrollmentLinkService {
 
   /**
    * Lit une URI d'enrôlement TOTP (deep link ou QR code) et en extrait le compte :
-   * format standard `otpauth://totp/...` ou schéma personnalisé `esupmulti://mfa/totp?...`.
+   * format standard `otpauth://totp/...` ou schéma propre à l'application `<MFA_URL_SCHEME>://mfa/totp?...`.
    * Renvoie null si l'URI est invalide ou n'est pas un TOTP.
    */
   private parseTotpUri(uri: string): TotpAccount | null {
