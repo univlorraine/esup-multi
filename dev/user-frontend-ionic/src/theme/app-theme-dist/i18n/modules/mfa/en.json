@@ -26,7 +26,7 @@
       "ENROLL": "Do you want to synchronise your smartphone to display the temporary code?",
       "ENROLL_ACCOUNT": "Account: {{ account }}.",
       "ENROLL_OVERRIDE": "A temporary code is already registered on this device. Continuing will replace it.",
-      "ENROLL_CONFIRM": "To complete the registration of this device, copy the temporary code into the OTP-Manager portal.",
+      "ENROLL_CONFIRM": "To complete the registration of this device, enter the temporary code on the Strong Authentication Portal.",
       "ENROLL_ERROR": "The temporary code could not be saved",
       "REMAINING": "New code in {{ seconds }}s",
       "INFO": "The temporary code method provides a security code that is automatically renewed every 30 seconds. The user must enter this code in addition to their password to confirm their identity.\n\nThis mechanism strengthens security by making access much more difficult for an unauthorised third party.\n\nTo activate this method, scan the QR code displayed on the strong authentication management portal.",
