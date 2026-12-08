@@ -39,3 +39,4 @@ provideMfa({
 ### Dans la configuration multi-tenant (`modulesConfigurations.mfa`)
 
 - `otpManagerUrl` : Adresse du portail OTP-Manager de l'établissement, ouverte dans le navigateur par le bouton « Choisir mes méthodes ». Si elle n'est pas renseignée, le bouton est masqué.
+- `otpApiUrl` : Adresse de l'API esup-otp-api de l'établissement, appelée par l'application pour la méthode push (enrôlement, validation des demandes). Les liens, QR codes et notifications push dont l'adresse d'API ne correspond pas à celle-ci sont refusés. Si elle n'est pas renseignée, la méthode push n'est pas disponible.

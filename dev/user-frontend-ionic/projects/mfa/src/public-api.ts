@@ -43,4 +43,5 @@
 
 export * from './lib/mfa.page';
 export * from './lib/mfa.providers';
+export * from './lib/push/push.repository';
 export * from './lib/totp/totp.repository';

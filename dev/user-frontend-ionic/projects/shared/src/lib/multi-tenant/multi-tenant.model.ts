@@ -54,6 +54,7 @@ export interface Tenant {
     };
     mfa?: {
       otpManagerUrl?: string;
+      otpApiUrl?: string;
     };
     map?: {
       defaultLocation?: {
