@@ -37,9 +37,23 @@
   ~ termes.
   -->
 
-<app-header />
+<app-header>
+  <ion-buttons slot="end">
+    @if (otpManagerUrl) {
+      <ion-button
+        (click)="openOtpManager()"
+        fill="clear"
+        class="ion-no-padding"
+        [attr.aria-label]="'MFA.NONE_ACTIVE.OTP_MANAGER' | translate"
+      >
+        <ion-icon name="open-outline" aria-label="" />
+      </ion-button>
+    }
+  </ion-buttons>
+</app-header>
+
 <ion-content class="ion-padding ion-text-center">
-  @if (!isNativePlatform) {
+  @if (!isNativePlatform && false) {
     <!-- Pas de MFA en Web -->
     <div class="mfa-header">
       @if (config.icon) {

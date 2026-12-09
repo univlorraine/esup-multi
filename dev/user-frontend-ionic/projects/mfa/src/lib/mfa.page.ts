@@ -44,6 +44,7 @@ import { Capacitor } from '@capacitor/core';
 import {
   ActionSheetController,
   IonButton,
+  IonButtons,
   IonContent,
   IonIcon,
   IonLabel,
@@ -83,6 +84,7 @@ import { TotpAccount } from './totp/totp.repository';
     TotpCodeComponent,
     IonModal,
     AsyncPipe,
+    IonButtons,
   ],
 })
 export class MfaPage {
