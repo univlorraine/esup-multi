@@ -54,7 +54,19 @@
       "NAME_REQUIRED": "Account name required",
       "SECRET": "Activation code",
       "SECRET_HELP": "6-digit code shown below the QR code generated on your strong authentication portal",
-      "SECRET_INVALID": "Invalid code: only digits are allowed"
+      "SECRET_INVALID": "Invalid code: only digits are allowed",
+      "CONFIRM": {
+        "TITLE": "Is that really you?",
+        "DESCRIPTION": "Someone is trying to log in to your Université Exemple account.",
+        "DETAILS": {
+          "ACCOUNT": "Account",
+          "LOCATION": "Approximate location",
+          "DATETIME": "Date and time"
+        },
+        "QUESTION": "Wasn’t that you? Decline and change your password.",
+        "YES": "Yes, that’s me",
+        "NO": "No, refuse"
+      }
     }
   },
   "ADD_MENU": {

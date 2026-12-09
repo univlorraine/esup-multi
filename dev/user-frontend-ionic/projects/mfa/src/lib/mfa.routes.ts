@@ -41,6 +41,7 @@ import { Routes } from '@angular/router';
 import { IsTenantSelectedGuard } from '@multi/shared';
 import { MfaManualPage } from './mfa-manual/mfa-manual.page';
 import { MfaPage } from './mfa.page';
+import { MfaPushConfirmPage } from './push/push-confirm/push-confirm.page';
 
 export const MFA_ROUTES: Routes = [
   {
@@ -51,6 +52,11 @@ export const MFA_ROUTES: Routes = [
   {
     path: 'mfa/manual',
     component: MfaManualPage,
+    canActivate: [IsTenantSelectedGuard],
+  },
+  {
+    path: 'mfa/push-confirm',
+    component: MfaPushConfirmPage,
     canActivate: [IsTenantSelectedGuard],
   },
 ];

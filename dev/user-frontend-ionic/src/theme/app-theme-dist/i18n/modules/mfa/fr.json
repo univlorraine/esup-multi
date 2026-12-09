@@ -54,7 +54,19 @@
       "NAME_REQUIRED": "Nom de compte requis",
       "SECRET": "Code d'activation",
       "SECRET_HELP": "Code à 6 chiffres affiché sous le QR code généré sur votre portail d'authentification renforcée",
-      "SECRET_INVALID": "Code invalide : seuls les chiffres sont autorisés"
+      "SECRET_INVALID": "Code invalide : seuls les chiffres sont autorisés",
+      "CONFIRM": {
+        "TITLE": "Est-ce bien vous ?",
+        "DESCRIPTION": "Quelqu'un essaye de se connecter à votre compte Université Exemple.",
+        "DETAILS": {
+          "ACCOUNT": "Compte",
+          "LOCATION": "Lieu approximatif",
+          "DATETIME": "Date et heure"
+        },
+        "QUESTION": "Ce n'est pas vous ? Refusez et changez votre mot de passe.",
+        "YES": "Oui, c'est bien moi",
+        "NO": "Non, refuser"
+      }
     }
   },
   "ADD_MENU": {
