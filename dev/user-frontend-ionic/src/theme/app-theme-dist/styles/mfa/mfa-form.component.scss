@@ -46,3 +46,19 @@ ion-input {
   --highlight-color: var(--app-font-color-primary);
   --highlight-color-valid: var(--app-font-color-primary);
 }
+
+.mfa-form-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 16px 16px;
+  padding: 12px;
+  border-radius: 8px;
+  background: rgba(var(--ion-color-warning-rgb), 0.15);
+
+  ion-icon {
+    flex-shrink: 0;
+    font-size: 20px;
+    color: var(--ion-color-warning-shade);
+  }
+}

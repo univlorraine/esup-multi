@@ -37,20 +37,56 @@
  * termes.
  */
 
-import { Component, EventEmitter, Output } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
+import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
+import { Component, EventEmitter, inject, Output } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { IonButton, IonInput, IonItem, IonLabel, IonRow } from '@ionic/angular';
-import { TranslatePipe } from '@ngx-translate/core';
+import {
+  IonButton,
+  IonIcon,
+  IonInput,
+  IonItem,
+  IonLabel,
+  IonRow,
+  Platform,
+  ToastController,
+} from '@ionic/angular';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { startWith, switchMap } from 'rxjs/operators';
 import { getAuthenticatedUsername } from '@multi/shared';
+import { MfaService } from '../../mfa.service';
 
 @Component({
   selector: 'app-push-form',
   templateUrl: './push-form.component.html',
   styleUrls: ['../../../../../../src/theme/app-theme/styles/mfa/mfa-form.component.scss'],
-  imports: [IonButton, IonInput, IonItem, IonLabel, IonRow, ReactiveFormsModule, TranslatePipe],
+  imports: [
+    AsyncPipe,
+    IonButton,
+    IonIcon,
+    IonInput,
+    IonItem,
+    IonLabel,
+    IonRow,
+    ReactiveFormsModule,
+    TranslatePipe,
+  ],
 })
 export class PushFormComponent {
   @Output() saved = new EventEmitter<void>();
+  private toastController = inject(ToastController);
+  private readonly mfaService = inject(MfaService);
+  private translateService = inject(TranslateService);
+
+  private readonly platform = inject(Platform);
+
+  protected saving = false;
+
+  // Réévalué au retour dans l'application (l'utilisateur a pu modifier les réglages)
+  protected readonly notificationsDenied$ = this.platform.resume.pipe(
+    startWith(undefined),
+    switchMap(() => this.mfaService.arePushNotificationsDenied()),
+  );
 
   pushForm = new FormGroup({
     name: new FormControl(getAuthenticatedUsername() ?? '', Validators.required),
@@ -58,6 +94,30 @@ export class PushFormComponent {
   });
 
   onSubmit() {
-    // TODO
+    if (this.pushForm.invalid || this.saving) {
+      return;
+    }
+
+    const { name, secret } = this.pushForm.getRawValue();
+
+    this.saving = true;
+    this.mfaService.enrollPush(name.trim(), secret.trim()).subscribe({
+      next: () => this.saved.emit(),
+      error: async (error: unknown) => {
+        console.error("MFA: impossible d'enrôler l'appareil pour la méthode push");
+        this.saving = false;
+        // 401 : code d'activation erroné, expiré, ou mode pending refusé par le serveur
+        const invalidCode =
+          error instanceof HttpErrorResponse && error.status === HttpStatusCode.Unauthorized;
+        const toast = await this.toastController.create({
+          message: invalidCode
+            ? this.translateService.instant('MFA.FACTOR.PUSH.ENROLL_INVALID_CODE')
+            : this.translateService.instant('MFA.FACTOR.PUSH.ENROLL_ERROR'),
+          duration: 3000,
+          icon: 'alert-circle-outline',
+        });
+        await toast.present();
+      },
+    });
   }
 }

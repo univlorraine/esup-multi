@@ -44,8 +44,7 @@
   @if (factorIds.length > 1) {
     <ion-segment [value]="selectedMethod" (ionChange)="selectMethod($event)">
       @for (factorId of factorIds; track factorId) {
-        <!-- TODO push : réactiver la saisie manuelle push -->
-        <ion-segment-button [value]="factorId" [disabled]="factorId === 'push'">
+        <ion-segment-button [value]="factorId">
           <ion-label>{{ `MFA.FACTOR.${factorId.toUpperCase()}.TITLE` | translate }}</ion-label>
         </ion-segment-button>
       }

@@ -55,6 +55,9 @@
       "SECRET": "Code d'activation",
       "SECRET_HELP": "Code à 6 chiffres affiché sous le QR code généré sur votre portail d'authentification renforcée",
       "SECRET_INVALID": "Code invalide : seuls les chiffres sont autorisés",
+      "ENROLL_ERROR": "Impossible d'activer les notifications sur cet appareil",
+      "ENROLL_INVALID_CODE": "Code d'activation invalide ou expiré : générez-en un nouveau sur votre portail d'authentification renforcée",
+      "NOTIFICATIONS_DENIED": "Les notifications sont désactivées pour cette application : vous devrez l'ouvrir pour valider vos demandes de connexion. Pour être alerté, autorisez les notifications dans les réglages de votre appareil.",
       "CONFIRM": {
         "TITLE": "Est-ce bien vous ?",
         "DESCRIPTION": "Quelqu'un essaye de se connecter à votre compte Université Exemple.",

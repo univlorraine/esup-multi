@@ -55,6 +55,9 @@
       "SECRET": "Activation code",
       "SECRET_HELP": "6-digit code shown below the QR code generated on your strong authentication portal",
       "SECRET_INVALID": "Invalid code: only digits are allowed",
+      "ENROLL_ERROR": "Unable to enable notifications on this device",
+      "ENROLL_INVALID_CODE": "Invalid or expired activation code: generate a new one on your strong authentication portal",
+      "NOTIFICATIONS_DENIED": "Notifications are turned off for this app: you will have to open it to approve your login requests. To be alerted, allow notifications in your device settings.",
       "CONFIRM": {
         "TITLE": "Is that really you?",
         "DESCRIPTION": "Someone is trying to log in to your Université Exemple account.",

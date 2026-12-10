@@ -46,6 +46,8 @@ import { TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, defaultIfEmpty, Observable, of } from 'rxjs';
 import { map, shareReplay, switchMap, tap } from 'rxjs/operators';
 import { MFA_CONFIG, MfaFactor, MfaModuleConfig } from './mfa.config';
+import { PushAccount } from './push/push.repository';
+import { PushService } from './push/push.service';
 import { TotpEnrollmentLinkService } from './totp/totp-enrollment-link.service';
 import { TotpAccount, TotpRepository } from './totp/totp.repository';
 
@@ -82,10 +84,12 @@ export class MfaService {
   private readonly config = inject<MfaModuleConfig>(MFA_CONFIG);
   private readonly totpRepository = inject(TotpRepository);
   private readonly totpEnrollmentLinkService = inject(TotpEnrollmentLinkService);
+  private readonly pushService = inject(PushService);
   private readonly translateService = inject(TranslateService);
 
   private readonly totpAccountRefreshSubject = new BehaviorSubject<void>(undefined);
   private readonly totpJustEnrolledSubject = new BehaviorSubject<boolean>(false);
+  private readonly pushAccountRefreshSubject = new BehaviorSubject<void>(undefined);
 
   /** Enrôlement TOTP reçu par lien, en attente de confirmation par l'utilisateur. */
   public readonly pendingTotpEnrollment$ = this.totpEnrollmentLinkService.pendingEnrollment$;
@@ -93,6 +97,12 @@ export class MfaService {
   public readonly totpAccount$: Observable<TotpAccount | null> =
     this.totpAccountRefreshSubject.pipe(
       switchMap(() => this.totpRepository.getTotpAccount()),
+      shareReplay({ bufferSize: 1, refCount: true }),
+    );
+
+  public readonly pushAccount$: Observable<PushAccount | null> =
+    this.pushAccountRefreshSubject.pipe(
+      switchMap(() => this.pushService.getPushAccount()),
       shareReplay({ bufferSize: 1, refCount: true }),
     );
 
@@ -104,7 +114,7 @@ export class MfaService {
 
   private readonly factorEnabled: Record<MfaFactor['id'], () => Observable<boolean>> = {
     totp: () => this.totpAccount$.pipe(map((account) => !!account)),
-    push: () => of(false), // TODO
+    push: () => this.pushAccount$.pipe(map((account) => !!account)),
   };
 
   /** Facteurs présents dans la configuration et activés par l'utilisateur. */
@@ -151,6 +161,23 @@ export class MfaService {
         this.refreshTotpAccount();
       }),
     );
+  }
+
+  /**
+   * Indique si l'utilisateur refuse les notifications sur son device pour l'app
+   */
+  public arePushNotificationsDenied(): Observable<boolean> {
+    return this.pushService.areNotificationsDenied();
+  }
+
+  /**
+   * Enrôle un compte push et rafraîchit l'état des facteurs.
+   * L'abonnement reste à la charge de l'appelant (feedback visuel, erreurs).
+   */
+  public enrollPush(uid: string, activationCode: string): Observable<PushAccount> {
+    return this.pushService
+      .enroll(uid, activationCode)
+      .pipe(tap(() => this.pushAccountRefreshSubject.next()));
   }
 
   /** Supprime le facteur demandé et rafraîchit l'état des facteurs. */

@@ -38,6 +38,13 @@
   -->
 
 <form [formGroup]="pushForm" (ngSubmit)="onSubmit()">
+  @if (notificationsDenied$ | async) {
+    <p class="mfa-form-warning app-text-4">
+      <ion-icon name="alert-circle-outline" aria-hidden="true" />
+      <span>{{ 'MFA.FACTOR.PUSH.NOTIFICATIONS_DENIED' | translate }}</span>
+    </p>
+  }
+
   <ion-item lines="none">
     <ion-input
       class="app-text-3 light"
@@ -63,7 +70,7 @@
   </ion-item>
 
   <ion-row class="ion-margin-top ion-padding-horizontal ion-justify-content-center">
-    <ion-button class="app-rectangle-button-1" type="submit" [disabled]="!pushForm.valid">
+    <ion-button class="app-rectangle-button-1" type="submit" [disabled]="!pushForm.valid || saving">
       <ion-label>{{ 'MFA.MANUAL.SUBMIT' | translate }}</ion-label>
     </ion-button>
   </ion-row>
