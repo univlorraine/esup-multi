@@ -1,0 +1,19 @@
+<div class="mfa-totp-code">
+  <div class="mfa-totp-code-container">
+    <p class="mfa-totp-code-value">{{ formattedCode }}</p>
+    <ion-button
+      class="mfa-totp-code-copy"
+      fill="clear"
+      aria-label="{{ 'MFA.FACTOR.TOTP.COPY' | translate }}"
+      (click)="setCodeInClipboard()"
+    >
+      <ion-icon name="copy-outline" slot="icon-only" />
+    </ion-button>
+  </div>
+
+  <ion-progress-bar [value]="progress" />
+
+  <p class="mfa-totp-code-remaining">
+    {{ 'MFA.FACTOR.TOTP.REMAINING' | translate: { seconds: remainingSeconds } }}
+  </p>
+</div>

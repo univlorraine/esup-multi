@@ -495,10 +495,21 @@ body.dark {
   .alert-button.sc-ion-alert-ios:last-child {
     color: white;
   }
+
+  // Les boutons iOS utilisent --ion-color-primary (quasi noir) : illisibles sur fond sombre
+  ion-action-sheet {
+    --button-color: var(--ion-text-color);
+    --color: var(--app-font-color-primary);
+  }
 }
 
 .ios ion-modal {
   --ion-background-color: var(--ion-color-step-100);
+}
+
+.ios ion-action-sheet,
+.md ion-action-sheet {
+  --color: var(--app-font-color-primary);
 }
 
 

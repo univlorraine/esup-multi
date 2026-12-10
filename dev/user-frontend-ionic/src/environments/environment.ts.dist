@@ -56,6 +56,7 @@ import { provideContacts } from '@multi/contacts';
 import { provideImportantNews } from '@multi/important-news';
 import { provideKnowledgeBase } from '@multi/knowledge-base';
 import { provideMap } from '@multi/map';
+import { provideMfa } from '@multi/mfa';
 import { provideNotifications } from '@multi/notifications';
 import { provideReservation } from '@multi/reservation';
 import { provideRestaurants } from '@multi/restaurants';
@@ -102,6 +103,10 @@ export const environment = {
             longitude: 2.3488596,
             latitude: 48.8533249,
           },
+        },
+        mfa: {
+          otpManagerUrl: 'https://esup-otp-manager.mon-etablissement.fr',
+          otpApiUrl: 'https://esup-otp-api.mon-etablissement.fr',
         },
         reservation: {
           ssoServiceName: 'https://mon-espace-de-resa.fr',
@@ -164,5 +169,28 @@ export const environment = {
     provideSocialNetwork(),
     provideStaticPages(),
     provideUnreadMail(),
+    provideMfa({
+      icon: {
+        ionIcon: '',
+        iconSvgDark: '',
+        iconSvgLight: '',
+      },
+      availableFactors: [
+        {
+          id: 'totp',
+          icon: {
+            iconSvgLight: '',
+            iconSvgDark: '',
+          }
+        },
+        {
+          id: 'push',
+          icon: {
+            iconSvgLight: '',
+            iconSvgDark: '',
+          }
+        },
+      ],
+    }),
   ] satisfies (Provider | EnvironmentProviders)[][],
 };
