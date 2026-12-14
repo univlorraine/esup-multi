@@ -55,7 +55,7 @@ import {
   ToastController,
 } from '@ionic/angular';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { filter, firstValueFrom } from 'rxjs';
+import { filter, firstValueFrom, of, timeout } from 'rxjs';
 import {
   CustomIconComponent,
   HeaderComponent,
@@ -66,8 +66,11 @@ import { MfaFactorComponent, MfaFactorMenuAction } from './mfa-factor/mfa-factor
 import { MFA_CONFIG, MfaFactor, MfaModuleConfig } from './mfa.config';
 import { MfaService } from './mfa.service';
 import { PushNotificationsWarningComponent } from './push/push-notifications-warning/push-notifications-warning.component';
+import { PushActivation } from './push/push.service';
 import { TotpCodeComponent } from './totp/totp-code/totp-code.component';
 import { TotpAccount } from './totp/totp.repository';
+
+const TRANSLATIONS_TIMEOUT_MS = 5000;
 
 @Component({
   selector: 'app-mfa',
@@ -130,6 +133,14 @@ export class MfaPage {
       )
       .subscribe((account) => void this.openTotpEnrollmentConfirm(account));
 
+    // Enrôlement PUSH en attente (deep link ou scan) : on demande confirmation à l'utilisateur
+    this.mfaService.pendingPushEnrollment$
+      .pipe(
+        filter((activation): activation is PushActivation => activation !== null),
+        takeUntilDestroyed(),
+      )
+      .subscribe((activation) => void this.openPushEnrollmentConfirm(activation));
+
     // Rappel OTP-Manager masqué quand l'app passe en arrière-plan
     this.platform.pause
       .pipe(takeUntilDestroyed())
@@ -173,6 +184,7 @@ export class MfaPage {
 
   // Menu en bas d'écran : confirmer ou annuler l'enregistrement du compte TOTP
   private async openTotpEnrollmentConfirm(account: TotpAccount) {
+    await this.waitForTranslations();
     const existingAccount = await firstValueFrom(this.totpAccount$);
     // Affiche le compte et l'émetteur, pour repérer un QR code d'un autre service
     const accountLabel = account.issuer ? `${account.name} (${account.issuer})` : account.name;
@@ -247,6 +259,54 @@ export class MfaPage {
     });
   }
 
+  // Menu en bas d'écran : confirmer ou annuler l'activation des notifications reçue par lien
+  private async openPushEnrollmentConfirm(activation: PushActivation) {
+    await this.waitForTranslations();
+    const existingAccount = await firstValueFrom(this.mfaService.pushAccount$);
+    const enrollMessage = [
+      this.translateService.instant('MFA.FACTOR.PUSH.ENROLL'),
+      this.translateService.instant('MFA.FACTOR.PUSH.ENROLL_ACCOUNT', { account: activation.uid }),
+    ].join(' ');
+    // Avertit si des notifications sont déjà activées sur ce téléphone
+    const message = existingAccount
+      ? `${enrollMessage} ${this.translateService.instant('MFA.FACTOR.PUSH.ENROLL_OVERRIDE')}`
+      : enrollMessage;
+
+    const actionSheet = await this.actionSheetController.create({
+      header: this.translateService.instant('MFA.FACTOR.PUSH.TITLE'),
+      subHeader: message,
+      buttons: [
+        {
+          text: this.translateService.instant('MFA.ACTIONS.CONFIRM'),
+          data: 'confirm',
+        },
+        {
+          text: this.translateService.instant('MFA.ACTIONS.CANCEL'),
+          role: 'cancel',
+        },
+      ],
+    });
+    await actionSheet.present();
+
+    const { data } = await actionSheet.onDidDismiss();
+    if (data === 'confirm') {
+      this.confirmPushEnrollment(activation);
+    } else {
+      this.mfaService.cancelPushEnrollment();
+    }
+  }
+
+  private confirmPushEnrollment(activation: PushActivation): void {
+    this.mfaService.enrollPushFromLink(activation).subscribe({
+      error: (error: unknown) => {
+        console.error("MFA: impossible d'enrôler l'appareil pour la méthode push");
+        // L'enrôlement reste en attente : on l'abandonne pour ne pas le reproposer
+        this.mfaService.cancelPushEnrollment();
+        void this.showToast(this.getPushEnrollErrorKey(error));
+      },
+    });
+  }
+
   private confirmTotpEnrollment(account: TotpAccount): void {
     this.mfaService.enrollTotp(account).subscribe({
       error: (e) => console.error("MFA: impossible d'enregistrer le compte TOTP", e),
@@ -297,18 +357,32 @@ export class MfaPage {
       }
     } catch (error) {
       console.error('MFA: erreur pendant le scan du QR code', error);
-      await this.showToast(this.getScanErrorKey(error));
+      // Erreur d'esup-otp-api lors de l'activation push, ou erreur de scan
+      await this.showToast(
+        error instanceof HttpErrorResponse ? this.getPushEnrollErrorKey(error) : 'MFA.SCAN.ERROR',
+      );
     }
   }
 
-  // Erreur d'esup-otp-api lors de l'activation push (401 : code erroné ou expiré), ou erreur de scan
-  private getScanErrorKey(error: unknown): string {
-    if (!(error instanceof HttpErrorResponse)) {
-      return 'MFA.SCAN.ERROR';
-    }
-    return error.status === HttpStatusCode.Unauthorized
+  // 401 : code d'activation erroné ou expiré
+  private getPushEnrollErrorKey(error: unknown): string {
+    return error instanceof HttpErrorResponse && error.status === HttpStatusCode.Unauthorized
       ? 'MFA.FACTOR.PUSH.ENROLL_INVALID_CODE'
       : 'MFA.FACTOR.PUSH.ENROLL_ERROR';
+  }
+
+  /**
+   * Au démarrage à froid par un lien, la confirmation peut s'ouvrir avant le chargement
+   * des traductions : on attend qu'une clé du module soit traduite (5 s au plus).
+   */
+  private async waitForTranslations(): Promise<void> {
+    const key = 'MFA.ACTIONS.CONFIRM';
+    await firstValueFrom(
+      this.translateService.stream(key).pipe(
+        filter((translation) => translation !== key),
+        timeout({ first: TRANSLATIONS_TIMEOUT_MS, with: () => of(key) }),
+      ),
+    );
   }
 
   private async showToast(messageKey: string, icon = 'alert-circle-outline') {

@@ -53,8 +53,9 @@ import {
 } from 'rxjs';
 import { map, shareReplay, switchMap, tap } from 'rxjs/operators';
 import { MFA_CONFIG, MfaFactor, MfaModuleConfig } from './mfa.config';
+import { PushEnrollmentLinkService } from './push/push-enrollment-link.service';
 import { PushAccount } from './push/push.repository';
-import { PushService } from './push/push.service';
+import { PushActivation, PushService } from './push/push.service';
 import { TotpEnrollmentLinkService } from './totp/totp-enrollment-link.service';
 import { TotpAccount, TotpRepository } from './totp/totp.repository';
 
@@ -92,6 +93,7 @@ export class MfaService {
   private readonly totpRepository = inject(TotpRepository);
   private readonly totpEnrollmentLinkService = inject(TotpEnrollmentLinkService);
   private readonly pushService = inject(PushService);
+  private readonly pushEnrollmentLinkService = inject(PushEnrollmentLinkService);
   private readonly translateService = inject(TranslateService);
 
   private readonly totpAccountRefreshSubject = new BehaviorSubject<void>(undefined);
@@ -100,6 +102,9 @@ export class MfaService {
 
   /** Enrôlement TOTP reçu par lien, en attente de confirmation par l'utilisateur. */
   public readonly pendingTotpEnrollment$ = this.totpEnrollmentLinkService.pendingEnrollment$;
+
+  /** Enrôlement push reçu par lien, en attente de confirmation par l'utilisateur. */
+  public readonly pendingPushEnrollment$ = this.pushEnrollmentLinkService.pendingEnrollment$;
 
   public readonly totpAccount$: Observable<TotpAccount | null> =
     this.totpAccountRefreshSubject.pipe(
@@ -201,6 +206,21 @@ export class MfaService {
     return this.pushService
       .enroll(uid, activationCode)
       .pipe(tap(() => this.pushAccountRefreshSubject.next()));
+  }
+
+  /**
+   * Enrôle l'appareil avec l'enrôlement push reçu par lien, une fois confirmé par l'utilisateur.
+   * L'abonnement reste à la charge de l'appelant (feedback visuel, erreurs).
+   */
+  public enrollPushFromLink(activation: PushActivation): Observable<PushAccount> {
+    return this.pushEnrollmentLinkService
+      .enroll(activation)
+      .pipe(tap(() => this.pushAccountRefreshSubject.next()));
+  }
+
+  /** Abandonne l'enrôlement push en attente. */
+  public cancelPushEnrollment(): void {
+    this.pushEnrollmentLinkService.discard();
   }
 
   /** Supprime le facteur demandé et rafraîchit l'état des facteurs. */

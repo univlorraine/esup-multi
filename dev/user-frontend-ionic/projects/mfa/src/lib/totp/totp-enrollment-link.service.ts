@@ -38,13 +38,11 @@
  */
 
 import { inject, Injectable, NgZone } from '@angular/core';
-import { NavigationEnd, Router } from '@angular/router';
-import { App, URLOpenListenerEvent } from '@capacitor/app';
-import { Capacitor } from '@capacitor/core';
+import { Router } from '@angular/router';
 import * as OTPAuth from 'otpauth';
-import { BehaviorSubject, firstValueFrom, Observable } from 'rxjs';
-import { filter, tap } from 'rxjs/operators';
-import { MFA_CONFIG, MfaModuleConfig } from '../mfa.config';
+import { BehaviorSubject, Observable } from 'rxjs';
+import { tap } from 'rxjs/operators';
+import { linkFingerprint, redirectToMfa } from '../mfa-link.utils';
 import { isValidTotpAccount, normalizeTotpSecret } from './totp-account.validation';
 import { TotpAccount, TotpRepository } from './totp.repository';
 
@@ -65,14 +63,12 @@ const HANDLED_ENROLLMENT_KEY = 'mfa-totp-handled-enrollment';
   providedIn: 'root',
 })
 export class TotpEnrollmentLinkService {
-  private readonly config = inject<MfaModuleConfig>(MFA_CONFIG);
   private readonly zone = inject(NgZone);
   private readonly totpRepository = inject(TotpRepository);
   private readonly router = inject(Router);
 
   private readonly pendingEnrollmentSubject = new BehaviorSubject<TotpAccount | null>(null);
   private pendingFingerprint: string | null = null;
-  private isInitialized = false;
 
   /**
    * Enrôlement TOTP reçu par lien et non encore confirmé par l'utilisateur.
@@ -80,35 +76,6 @@ export class TotpEnrollmentLinkService {
    */
   public readonly pendingEnrollment$: Observable<TotpAccount | null> =
     this.pendingEnrollmentSubject.asObservable();
-
-  /**
-   * Branche l'écoute des liens d'enrôlement. À appeler une seule fois au
-   * démarrage de l'application, idéalement via un `provideAppInitializer`.
-   *
-   * - `getLaunchUrl` couvre le démarrage à froid (l'app est ouverte par le lien) ;
-   * - `appUrlOpen` couvre l'app déjà lancée, y compris en arrière-plan.
-   */
-  public async init(): Promise<void> {
-    if (this.isInitialized || !Capacitor.isNativePlatform()) {
-      return;
-    }
-
-    if (this.config.availableFactors.find((factor) => factor.id === 'totp') === undefined) {
-      return;
-    }
-
-    this.isInitialized = true;
-
-    await App.addListener(
-      'appUrlOpen',
-      (event: URLOpenListenerEvent) => void this.handleEnrollmentUri(event.url),
-    );
-
-    const launchUrl = await App.getLaunchUrl();
-    if (launchUrl?.url) {
-      void this.handleEnrollmentUri(launchUrl.url);
-    }
-  }
 
   /**
    * Enregistre un enrôlement dans le stockage sécurisé, mémorise l'empreinte du
@@ -157,23 +124,6 @@ export class TotpEnrollmentLinkService {
   }
 
   /**
-   * Empreinte non cryptographique du lien (FNV-1a doublé). Le lien contient le
-   * secret : on ne persiste que cette empreinte, jamais le lien.
-   */
-  private fingerprint(uri: string): string {
-    let first = 0x811c9dc5;
-    let second = 0x01000193;
-
-    for (let index = 0; index < uri.length; index++) {
-      const code = uri.charCodeAt(index);
-      first = Math.imul(first ^ code, 0x01000193) >>> 0;
-      second = Math.imul(second ^ code, 0x85ebca6b) >>> 0;
-    }
-
-    return `${first.toString(16)}${second.toString(16)}`;
-  }
-
-  /**
    * Lit une URI d'enrôlement TOTP (deep link ou QR code) et en extrait le compte :
    * format standard `otpauth://totp/...` ou schéma propre à l'application `<MFA_URL_SCHEME>://mfa/totp?...`.
    * Renvoie null si l'URI est invalide ou n'est pas un TOTP.
@@ -202,7 +152,11 @@ export class TotpEnrollmentLinkService {
     return null;
   }
 
-  private handleEnrollmentUri(uri: string): void {
+  /**
+   * Traite un lien ouvert depuis l'extérieur (voir MfaEnrollmentLinkService) :
+   * un lien d'enrôlement TOTP valide est mis en attente de confirmation, les autres sont ignorés.
+   */
+  public handleEnrollmentUri(uri: string): void {
     const account = this.parseTotpUri(uri);
 
     if (!account) {
@@ -212,8 +166,12 @@ export class TotpEnrollmentLinkService {
     // Android rejoue l'intent de lancement (`getLaunchUrl` / `appUrlOpen`) à
     // chaque recréation de l'activité : sans cette déduplication, un lien déjà
     // confirmé serait reproposé.
-    const fingerprint = this.fingerprint(uri);
-    if (localStorage.getItem(HANDLED_ENROLLMENT_KEY) === fingerprint) {
+    const fingerprint = linkFingerprint(uri);
+    // Même lien reçu deux fois au démarrage (`getLaunchUrl` et `appUrlOpen`) : déjà en attente
+    if (
+      this.pendingFingerprint === fingerprint ||
+      localStorage.getItem(HANDLED_ENROLLMENT_KEY) === fingerprint
+    ) {
       return;
     }
 
@@ -222,7 +180,7 @@ export class TotpEnrollmentLinkService {
     this.zone.run(() => {
       this.pendingFingerprint = fingerprint;
       this.pendingEnrollmentSubject.next(account);
-      void this.redirectToMfa();
+      void redirectToMfa(this.router);
     });
   }
 
@@ -269,27 +227,5 @@ export class TotpEnrollmentLinkService {
       digits,
       period,
     };
-  }
-
-  /**
-   * Amène l'utilisateur sur l'écran MFA pour qu'il confirme l'enrôlement.
-   *
-   * Au démarrage à froid, `init()` s'exécute pendant l'initialisation de
-   * l'application : la navigation initiale du routeur n'a pas encore eu lieu.
-   * On attend donc le premier `NavigationEnd` avant de rediriger, sinon notre
-   * navigation serait écrasée par la navigation initiale.
-   */
-  private async redirectToMfa(): Promise<void> {
-    if (this.router.url.startsWith('/mfa')) {
-      return;
-    }
-
-    if (!this.router.navigated) {
-      await firstValueFrom(
-        this.router.events.pipe(filter((event) => event instanceof NavigationEnd)),
-      );
-    }
-
-    await this.router.navigateByUrl('/mfa');
   }
 }
