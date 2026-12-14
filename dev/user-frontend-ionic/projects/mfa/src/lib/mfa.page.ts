@@ -38,6 +38,7 @@
  */
 
 import { AsyncPipe } from '@angular/common';
+import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { Component, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Capacitor } from '@capacitor/core';
@@ -64,6 +65,7 @@ import {
 import { MfaFactorComponent, MfaFactorMenuAction } from './mfa-factor/mfa-factor.component';
 import { MFA_CONFIG, MfaFactor, MfaModuleConfig } from './mfa.config';
 import { MfaService } from './mfa.service';
+import { PushNotificationsWarningComponent } from './push/push-notifications-warning/push-notifications-warning.component';
 import { TotpCodeComponent } from './totp/totp-code/totp-code.component';
 import { TotpAccount } from './totp/totp.repository';
 
@@ -85,6 +87,7 @@ import { TotpAccount } from './totp/totp.repository';
     IonModal,
     AsyncPipe,
     IonButtons,
+    PushNotificationsWarningComponent,
   ],
 })
 export class MfaPage {
@@ -102,6 +105,9 @@ export class MfaPage {
 
   /** Facteurs présents dans la configuration et activés par l'utilisateur. */
   protected readonly activeFactors$ = this.mfaService.activeFactors$;
+
+  /** Facteurs de la configuration pas encore activés : le bouton d'ajout reste proposé. */
+  protected readonly inactiveFactors$ = this.mfaService.inactiveFactors$;
 
   /** Affiche le rappel OTP-Manager uniquement juste après un enrôlement. */
   protected readonly totpJustEnrolled$ = this.mfaService.totpJustEnrolled$;
@@ -291,8 +297,18 @@ export class MfaPage {
       }
     } catch (error) {
       console.error('MFA: erreur pendant le scan du QR code', error);
-      await this.showToast('MFA.SCAN.ERROR');
+      await this.showToast(this.getScanErrorKey(error));
     }
+  }
+
+  // Erreur d'esup-otp-api lors de l'activation push (401 : code erroné ou expiré), ou erreur de scan
+  private getScanErrorKey(error: unknown): string {
+    if (!(error instanceof HttpErrorResponse)) {
+      return 'MFA.SCAN.ERROR';
+    }
+    return error.status === HttpStatusCode.Unauthorized
+      ? 'MFA.FACTOR.PUSH.ENROLL_INVALID_CODE'
+      : 'MFA.FACTOR.PUSH.ENROLL_ERROR';
   }
 
   private async showToast(messageKey: string, icon = 'alert-circle-outline') {

@@ -43,7 +43,14 @@ import {
   CapacitorBarcodeScannerTypeHint,
 } from '@capacitor/barcode-scanner';
 import { TranslateService } from '@ngx-translate/core';
-import { BehaviorSubject, combineLatest, defaultIfEmpty, Observable, of } from 'rxjs';
+import {
+  BehaviorSubject,
+  combineLatest,
+  defaultIfEmpty,
+  firstValueFrom,
+  Observable,
+  of,
+} from 'rxjs';
 import { map, shareReplay, switchMap, tap } from 'rxjs/operators';
 import { MFA_CONFIG, MfaFactor, MfaModuleConfig } from './mfa.config';
 import { PushAccount } from './push/push.repository';
@@ -117,14 +124,24 @@ export class MfaService {
     push: () => this.pushAccount$.pipe(map((account) => !!account)),
   };
 
-  /** Facteurs présents dans la configuration et activés par l'utilisateur. */
-  public readonly activeFactors$: Observable<MfaFactor[]> = combineLatest(
+  /**
+   * On récupère les facteurs déclarés dans la conf du fichier environment
+   * et on check s'ils sont déjà actifs ou non pour l'utilisateur sur le device.
+   */
+  private readonly factorStates$ = combineLatest(
     this.config.availableFactors.map((factor) =>
       this.factorEnabled[factor.id]().pipe(map((enabled) => ({ factor, enabled }))),
     ),
-  ).pipe(
+  ).pipe(defaultIfEmpty([]));
+
+  /** Observable qui écoute factorState et indique quels facteurs sont actifs sur le device */
+  public readonly activeFactors$: Observable<MfaFactor[]> = this.factorStates$.pipe(
     map((factors) => factors.filter(({ enabled }) => enabled).map(({ factor }) => factor)),
-    defaultIfEmpty([]),
+  );
+
+  /** Observable qui écoute factorState et indique quels facteurs sont inactifs sur le device */
+  public readonly inactiveFactors$: Observable<MfaFactor[]> = this.factorStates$.pipe(
+    map((factors) => factors.filter(({ enabled }) => !enabled).map(({ factor }) => factor)),
   );
 
   /**
@@ -142,9 +159,15 @@ export class MfaService {
       case 'totp':
         // Ouvre la fenêtre de confirmation de l'écran MFA
         return this.totpEnrollmentLinkService.setPendingEnrollment(qrContent) ? 'totp' : 'unknown';
-      case 'push':
-        // TODO push
+      case 'push': {
+        // Enrôlement du push
+        const account = await firstValueFrom(this.pushService.enrollFromActivationUrl(qrContent));
+        if (!account) {
+          return 'unknown';
+        }
+        this.pushAccountRefreshSubject.next();
         return 'push';
+      }
       default:
         return 'unknown';
     }
@@ -243,7 +266,10 @@ export class MfaService {
       return 'totp';
     }
 
-    // TODO push : format du QR code d'activation push à confirmer
+    if (this.pushService.parseActivationUrl(qrContent)) {
+      return 'push';
+    }
+
     return null;
   }
 }

@@ -131,8 +131,21 @@
                 <app-totp-code [account]="account" />
               }
             }
+            @case ('push') {
+              <app-push-notifications-warning />
+            }
           }
         </app-mfa-factor>
+      }
+
+      @if ((inactiveFactors$ | async)?.length) {
+        <ion-button
+          class="mfa-add-factor-qr app-rectangle-button-1 ion-padding-left ion-padding-right"
+          (click)="openAddMenu()"
+        >
+          <ion-icon class="app-icon-4" slot="start" name="add-outline" aria-label="" />
+          <ion-label>{{ 'MFA.ADD_FACTOR' | translate }}</ion-label>
+        </ion-button>
       }
     }
   }

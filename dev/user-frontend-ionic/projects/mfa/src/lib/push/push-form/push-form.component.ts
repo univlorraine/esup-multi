@@ -37,37 +37,26 @@
  * termes.
  */
 
-import { AsyncPipe } from '@angular/common';
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { Component, EventEmitter, inject, Output } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import {
-  IonButton,
-  IonIcon,
-  IonInput,
-  IonItem,
-  IonLabel,
-  IonRow,
-  Platform,
-  ToastController,
-} from '@ionic/angular';
+import { IonButton, IonInput, IonItem, IonLabel, IonRow, ToastController } from '@ionic/angular';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { startWith, switchMap } from 'rxjs/operators';
 import { getAuthenticatedUsername } from '@multi/shared';
 import { MfaService } from '../../mfa.service';
+import { PushNotificationsWarningComponent } from '../push-notifications-warning/push-notifications-warning.component';
 
 @Component({
   selector: 'app-push-form',
   templateUrl: './push-form.component.html',
   styleUrls: ['../../../../../../src/theme/app-theme/styles/mfa/mfa-form.component.scss'],
   imports: [
-    AsyncPipe,
     IonButton,
-    IonIcon,
     IonInput,
     IonItem,
     IonLabel,
     IonRow,
+    PushNotificationsWarningComponent,
     ReactiveFormsModule,
     TranslatePipe,
   ],
@@ -78,15 +67,7 @@ export class PushFormComponent {
   private readonly mfaService = inject(MfaService);
   private translateService = inject(TranslateService);
 
-  private readonly platform = inject(Platform);
-
   protected saving = false;
-
-  // Réévalué au retour dans l'application (l'utilisateur a pu modifier les réglages)
-  protected readonly notificationsDenied$ = this.platform.resume.pipe(
-    startWith(undefined),
-    switchMap(() => this.mfaService.arePushNotificationsDenied()),
-  );
 
   pushForm = new FormGroup({
     name: new FormControl(getAuthenticatedUsername() ?? '', Validators.required),

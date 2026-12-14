@@ -46,6 +46,21 @@ import { MultiTenantService } from '@multi/shared';
 import { PushApiService, PushDevice } from './push-api.service';
 import { PushAccount, PushRepository } from './push.repository';
 
+/** Informations d'activation lues dans le QR code ou deeplink généré par OTP-Manager. */
+export interface PushActivation {
+  uid: string;
+  activationCode: string;
+}
+
+/** Pour vérifier l'url fournie par le QRCode */
+const ACTIVATION_PATH = /^([^/]+)\/methods\/push\/(\d+)$/;
+const HTTP_SCHEME = /^https?:\/\//i;
+
+/** URL sans son schéma http(s)://, null pour un autre schéma. */
+function removeHttpScheme(url: string): string | null {
+  return HTTP_SCHEME.test(url) ? url.replace(HTTP_SCHEME, '') : null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PushService {
   private readonly multiTenantService = inject(MultiTenantService);
@@ -98,6 +113,48 @@ export class PushService {
         ),
       ),
     );
+  }
+
+  /**
+   * Enrôle l'appareil à partir de l'URL d'activation d'un QR code.
+   * Renvoie null si l'URL n'est pas reconnue (voir parseActivationUrl).
+   */
+  public enrollFromActivationUrl(url: string): Observable<PushAccount | null> {
+    const activation = this.parseActivationUrl(url);
+    return activation ? this.enroll(activation.uid, activation.activationCode) : of(null);
+  }
+
+  /**
+   * Lit le QR code d'activation `<otpApiUrl>/users/:uid/methods/push/:code`.
+   * Renvoie null si le contenu ne correspond pas ou désigne un autre serveur que celui du tenant.
+   */
+  public parseActivationUrl(content: string): PushActivation | null {
+    let apiUrl = this.getOtpApiUrl();
+    if (!apiUrl) {
+      return null;
+    }
+
+    // otp-api génère parfois le QR code avec une url http. On prend en compte les 2 schémas pour la validation
+    // Dans tous les cas, on n'appelle pas directement l'url pour les requêtes, c'est la valeur de otpApiUrl qui
+    // est utilisée
+    apiUrl = `${removeHttpScheme(apiUrl).replace(/\/+$/, '')}/users/`;
+    const qrUrl = removeHttpScheme(content.trim());
+    if (qrUrl === null || !qrUrl.toLowerCase().startsWith(apiUrl.toLowerCase())) {
+      return null;
+    }
+
+    // On extrait le code et le login de l'url
+    const match = ACTIVATION_PATH.exec(qrUrl.slice(apiUrl.length));
+    if (!match) {
+      return null;
+    }
+
+    try {
+      return { uid: decodeURIComponent(match[1]), activationCode: match[2] };
+    } catch {
+      // Encodage de l'identifiant invalide
+      return null;
+    }
   }
 
   private getOtpApiUrl(): string | null {

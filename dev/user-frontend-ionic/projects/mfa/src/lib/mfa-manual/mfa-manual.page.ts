@@ -47,8 +47,10 @@ import {
   SegmentCustomEvent,
 } from '@ionic/angular';
 import { TranslatePipe } from '@ngx-translate/core';
+import { take } from 'rxjs/operators';
 import { HeaderComponent, NavigationService } from '@multi/shared';
-import { MFA_CONFIG, MfaFactor, MfaModuleConfig } from '../mfa.config';
+import { MfaFactor } from '../mfa.config';
+import { MfaService } from '../mfa.service';
 import { PushFormComponent } from '../push/push-form/push-form.component';
 import { TotpFormComponent } from '../totp/totp-form/totp-form.component';
 
@@ -70,13 +72,18 @@ import { TotpFormComponent } from '../totp/totp-form/totp-form.component';
 })
 export class MfaManualPage {
   private navigationService = inject(NavigationService);
-  private readonly config = inject<MfaModuleConfig>(MFA_CONFIG);
+  private readonly mfaService = inject(MfaService);
 
-  /** Méthodes proposées dans l'application, dans l'ordre de la configuration. */
-  protected readonly factorIds = this.config.availableFactors.map((factor) => factor.id);
-  protected selectedMethod: MfaFactor['id'] = this.factorIds.includes('totp')
-    ? 'totp'
-    : this.factorIds[0];
+  /** Méthodes pas encore activées, dans l'ordre de la configuration. */
+  protected factorIds: MfaFactor['id'][] = [];
+  protected selectedMethod?: MfaFactor['id'];
+
+  constructor() {
+    this.mfaService.inactiveFactors$.pipe(take(1)).subscribe((factors) => {
+      this.factorIds = factors.map((factor) => factor.id);
+      this.selectedMethod = this.factorIds.includes('totp') ? 'totp' : this.factorIds[0];
+    });
+  }
 
   selectMethod(event: SegmentCustomEvent) {
     this.selectedMethod = event.detail.value as MfaFactor['id'];
