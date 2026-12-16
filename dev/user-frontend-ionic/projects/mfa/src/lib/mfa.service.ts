@@ -51,7 +51,7 @@ import {
   Observable,
   of,
 } from 'rxjs';
-import { map, shareReplay, switchMap, tap } from 'rxjs/operators';
+import { filter, map, shareReplay, switchMap, take, tap } from 'rxjs/operators';
 import { MFA_CONFIG, MfaFactor, MfaModuleConfig } from './mfa.config';
 import { PushEnrollmentLinkService } from './push/push-enrollment-link.service';
 import { PushAccount } from './push/push.repository';
@@ -234,6 +234,19 @@ export class MfaService {
             this.refreshTotpAccount();
           }),
         );
+      case 'push':
+        return this.pushAccount$.pipe(
+          take(1),
+          filter((value) => !!value),
+          switchMap((pushAccount) =>
+            this.pushService.desync(pushAccount).pipe(
+              tap(() => {
+                this.pushAccountRefreshSubject.next();
+              }),
+            ),
+          ),
+        );
+
       default:
         return of(void 0);
     }

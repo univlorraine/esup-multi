@@ -157,6 +157,12 @@ export class PushService {
     }
   }
 
+  public desync(pushAccount: PushAccount) {
+    return this.pushApiService
+      .deactivate(pushAccount.apiUrl, pushAccount.uid, pushAccount.tokenSecret)
+      .pipe(switchMap(() => this.pushRepository.deletePushAccount()));
+  }
+
   private getOtpApiUrl(): string | null {
     try {
       return this.multiTenantService.getModuleConfiguration('mfa.otpApiUrl');

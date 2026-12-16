@@ -90,6 +90,12 @@ export class PushApiService {
     return this.http.post<PushActivationResponse>(this.buildUrl(apiUrl, segments), null);
   }
 
+  public deactivate(apiUrl: string, uid: string, tokenSecret: string) {
+    const segments = ['users', uid, 'methods', 'push', tokenSecret];
+
+    return this.http.delete<void>(this.buildUrl(apiUrl, segments));
+  }
+
   private buildUrl(apiUrl: string, segments: string[]): string {
     return [apiUrl.replace(/\/+$/, ''), ...segments.map(encodeURIComponent)].join('/');
   }
