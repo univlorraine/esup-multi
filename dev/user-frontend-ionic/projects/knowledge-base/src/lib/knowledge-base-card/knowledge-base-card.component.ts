@@ -159,6 +159,18 @@ export class KnowledgeBaseCardComponent {
     }
   }
 
+  isTileClickable(): boolean {
+    return this.displayMode === Display.card || this.canOpenItem(this.item);
+  }
+
+  onTileClick() {
+    if (this.displayMode === Display.card) {
+      this.toggleDetails();
+    } else if (this.canOpenItem(this.item)) {
+      this.openItemLink(this.item);
+    }
+  }
+
   toggleDetails() {
     this.isExpanded = !this.isExpanded;
   }
