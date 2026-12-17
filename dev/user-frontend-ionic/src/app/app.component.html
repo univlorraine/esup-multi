@@ -38,7 +38,7 @@
   -->
 
 @if (currentPageLayout$ | async; as currentPageLayout) {
-  <ion-app>
+  <ion-app [class.app-layout-full]="currentPageLayout === 'full'">
     <app-layout [currentPageLayout]="currentPageLayout" />
   </ion-app>
 } @else if ((isNothingToShow$ | async) === true) {

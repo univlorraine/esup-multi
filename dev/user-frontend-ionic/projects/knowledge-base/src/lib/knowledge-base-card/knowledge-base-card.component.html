@@ -38,7 +38,7 @@
   -->
 
 <ion-card>
-  <ion-grid>
+  <ion-grid [class.clickable-tile]="isTileClickable()" (click)="onTileClick()">
     <ion-row>
       <ion-col size="auto">
         @if (item.coverImage) {
@@ -56,7 +56,7 @@
             fill="solid"
             shape="round"
             class="app-round-button-1"
-            (click)="openItemLink(item)"
+            (click)="$event.stopPropagation(); openItemLink(item)"
             [attr.aria-label]="'KNOWLEDGE-BASE.OPEN_ITEM' | translate: { title: item.title }"
           >
             <ion-icon [name]="getButtonIcon(item.type)" slot="icon-only" size="large" />
@@ -67,7 +67,7 @@
             shape="round"
             fill="solid"
             class="app-round-button-1"
-            (click)="toggleDetails()"
+            (click)="$event.stopPropagation(); toggleDetails()"
             [attr.aria-expanded]="isExpanded"
             [attr.aria-label]="'KNOWLEDGE-BASE.TOGGLE_DETAILS' | translate: { title: item.title }"
           >
