@@ -41,6 +41,7 @@
   color: #ffffff !important;
 }
 
-ion-footer {
+// Sur Android, l'inset bas est géré globalement (global.scss, layout "full")
+:host-context(.plt-ios) ion-footer {
   margin-bottom: var(--ion-safe-area-bottom, 0);
 }

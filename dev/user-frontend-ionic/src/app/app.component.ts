@@ -256,6 +256,8 @@ export class AppComponent implements OnInit, OnDestroy {
 
   private toggleDarkTheme(isDarkTheme: boolean): void {
     this.renderer[isDarkTheme ? 'addClass' : 'removeClass'](document.body, 'dark');
+    // The toolbar color may change with the theme: update the system bars style accordingly
+    this.updateSystemBarsStyle();
   }
 
   private initializeApp(): void {
@@ -264,7 +266,6 @@ export class AppComponent implements OnInit, OnDestroy {
     this.initializeEmptyStateDetection();
     this.initializePageLayout();
     this.initializeSplashScreen();
-    this.initializeStatusBar();
     this.statisticsService.checkAndGenerateStatsUid();
     this.initializeDefaultTheme();
     this.handleTranslationsChangeForTenant();
@@ -331,17 +332,21 @@ export class AppComponent implements OnInit, OnDestroy {
     });
   }
 
-  private initializeStatusBar(): void {
+  private updateSystemBarsStyle(): void {
     if (!Capacitor.isNativePlatform()) {
       return;
     }
     this.platform.ready().then(async () => {
-      const primaryColor = getComputedStyle(document.documentElement).getPropertyValue(
-        '--ion-toolbar-background',
-      );
-      const r = parseInt(primaryColor.slice(1, 3), 16);
-      const g = parseInt(primaryColor.slice(3, 5), 16);
-      const b = parseInt(primaryColor.slice(5, 7), 16);
+      // Read on <body> (not <html>) so that the value redefined by body.dark is taken into account
+      const toolbarColor = getComputedStyle(document.body)
+        .getPropertyValue('--ion-toolbar-background')
+        .trim();
+      if (!/^#[0-9a-f]{6}$/i.test(toolbarColor)) {
+        return;
+      }
+      const r = parseInt(toolbarColor.slice(1, 3), 16);
+      const g = parseInt(toolbarColor.slice(3, 5), 16);
+      const b = parseInt(toolbarColor.slice(5, 7), 16);
       const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 
       await SystemBars.setStyle({
