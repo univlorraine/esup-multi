@@ -37,16 +37,25 @@
  * termes.
  */
 
-import { EnvironmentProviders, inject, provideAppInitializer, Provider } from '@angular/core';
+import {
+  EnvironmentProviders,
+  importProvidersFrom,
+  inject,
+  provideAppInitializer,
+  Provider,
+} from '@angular/core';
 import { ROUTES } from '@angular/router';
+import { EffectsNgModule } from '@ngneat/effects-ng';
 import { ProjectModuleService } from '@multi/shared';
 import { MfaEnrollmentLinkService } from './mfa-enrollment-link.service';
 import { MFA_CONFIG, MfaModuleConfig } from './mfa.config';
 import { MFA_ROUTES } from './mfa.routes';
+import { PushEffects } from './push/push.effects';
 
 export function provideMfa(config: MfaModuleConfig): (Provider | EnvironmentProviders)[] {
   return [
     { provide: ROUTES, multi: true, useValue: MFA_ROUTES },
+    importProvidersFrom(EffectsNgModule.forFeature([PushEffects])),
     provideAppInitializer(() => {
       const projectModuleService = inject(ProjectModuleService);
       return projectModuleService.initProjectModule({

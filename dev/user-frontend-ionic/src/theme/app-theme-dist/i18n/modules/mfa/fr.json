@@ -73,7 +73,10 @@
         "QUESTION": "Ce n'est pas vous ? Refusez et changez votre mot de passe.",
         "YES": "Oui, c'est bien moi",
         "NO": "Non, refuser"
-      }
+      },
+      "SUCCESS": "Authentification réussie !",
+      "REJECTED": "Demande d'authentification refusée",
+      "FAILURE": "Une erreur s'est produite. Veuillez réessayer ou choisir une autre méthode d'authentification renforcée."
     }
   },
   "ADD_MENU": {

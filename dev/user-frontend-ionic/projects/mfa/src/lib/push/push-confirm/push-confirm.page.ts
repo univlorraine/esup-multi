@@ -37,11 +37,13 @@
  * termes.
  */
 
-import { Component, inject } from '@angular/core';
-import { IonButton, IonContent, IonLabel } from '@ionic/angular';
-import { TranslatePipe } from '@ngx-translate/core';
-import { CustomIconComponent, HeaderComponent } from '@multi/shared';
+import { Component, inject, OnInit } from '@angular/core';
+import { Router } from '@angular/router';
+import { IonButton, IonContent, IonLabel, ToastController } from '@ionic/angular';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { CustomIconComponent, HeaderComponent, NavigationService } from '@multi/shared';
 import { MFA_CONFIG, MfaModuleConfig } from '../../mfa.config';
+import { PushService } from '../push.service';
 
 @Component({
   selector: 'app-mfa-push-confirm',
@@ -50,6 +52,70 @@ import { MFA_CONFIG, MfaModuleConfig } from '../../mfa.config';
   standalone: true,
   imports: [HeaderComponent, IonContent, TranslatePipe, CustomIconComponent, IonButton, IonLabel],
 })
-export class MfaPushConfirmPage {
+export class MfaPushConfirmPage implements OnInit {
   protected readonly config = inject<MfaModuleConfig>(MFA_CONFIG);
+  private readonly router = inject(Router);
+  private readonly navigationService = inject(NavigationService);
+  private readonly pushService = inject(PushService);
+  private readonly toastController = inject(ToastController);
+  private readonly translateService = inject(TranslateService);
+
+  protected lt: string | null = null;
+
+  ngOnInit(): void {
+    const state = this.router.currentNavigation()?.extras.state;
+    const lt = state ? state.lt : null;
+
+    if (!lt) {
+      console.warn('MfaPush could not find state');
+      this.navigationService.navigateBack();
+    }
+
+    this.lt = lt;
+  }
+
+  accept() {
+    if (!this.lt) {
+      return;
+    }
+
+    this.pushService.acceptPush(this.lt).subscribe({
+      next: () => {
+        this.lt = null;
+        void this.showToast('MFA.FACTOR.PUSH.SUCCESS', 'checkmark-circle-outline');
+        this.navigationService.navigateBack();
+      },
+      error: (err) => {
+        console.warn('Erreur accept mfa push', err);
+        void this.showToast('MFA.FACTOR.PUSH.FAILURE', 'alert-circle-outline');
+      },
+    });
+  }
+
+  reject() {
+    if (!this.lt) {
+      return;
+    }
+
+    this.pushService.rejectPush(this.lt).subscribe({
+      next: () => {
+        this.lt = null;
+        void this.showToast('MFA.FACTOR.PUSH.REJECTED', 'close-circle-outline');
+        this.navigationService.navigateBack();
+      },
+      error: (err) => {
+        console.warn('Erreur reject mfa push', err);
+        void this.showToast('MFA.FACTOR.PUSH.FAILURE', 'alert-circle-outline');
+      },
+    });
+  }
+
+  private async showToast(messageKey: string, icon: string | undefined = undefined) {
+    const toast = await this.toastController.create({
+      message: this.translateService.instant(messageKey),
+      duration: 3000,
+      icon,
+    });
+    await toast.present();
+  }
 }

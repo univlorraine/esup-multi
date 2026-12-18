@@ -41,7 +41,7 @@ import { inject, Injectable } from '@angular/core';
 import { FirebaseMessaging } from '@capacitor-firebase/messaging';
 import { Device } from '@capacitor/device';
 import { forkJoin, from, Observable, of, throwError } from 'rxjs';
-import { catchError, map, switchMap } from 'rxjs/operators';
+import { catchError, map, switchMap, tap } from 'rxjs/operators';
 import { MultiTenantService } from '@multi/shared';
 import { PushApiService, PushDevice } from './push-api.service';
 import { PushAccount, PushRepository } from './push.repository';
@@ -161,6 +161,40 @@ export class PushService {
     return this.pushApiService
       .deactivate(pushAccount.apiUrl, pushAccount.uid, pushAccount.tokenSecret)
       .pipe(switchMap(() => this.pushRepository.deletePushAccount()));
+  }
+
+  public acceptPush(lt: string) {
+    return this.getPushAccount().pipe(
+      switchMap((pushAccount) => {
+        if (!pushAccount) {
+          return of(void 0);
+        }
+
+        return this.pushApiService.accept(
+          pushAccount.apiUrl,
+          pushAccount.uid,
+          lt,
+          pushAccount.tokenSecret,
+        );
+      }),
+    );
+  }
+
+  public rejectPush(lt: string) {
+    return this.getPushAccount().pipe(
+      switchMap((pushAccount) => {
+        if (!pushAccount) {
+          return of(void 0);
+        }
+
+        return this.pushApiService.reject(
+          pushAccount.apiUrl,
+          pushAccount.uid,
+          lt,
+          pushAccount.tokenSecret,
+        );
+      }),
+    );
   }
 
   private getOtpApiUrl(): string | null {

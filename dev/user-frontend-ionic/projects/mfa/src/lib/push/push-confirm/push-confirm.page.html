@@ -73,10 +73,10 @@
   <p>{{ 'MFA.FACTOR.PUSH.CONFIRM.QUESTION' | translate }}</p>
 
   <div class="mfa-push-confirm-buttons">
-    <ion-button class="app-rectangle-button-1" color="success">
+    <ion-button class="app-rectangle-button-1" color="success" (click)="accept()">
       <ion-label>{{ 'MFA.FACTOR.PUSH.CONFIRM.YES' | translate }}</ion-label>
     </ion-button>
-    <ion-button class="app-rectangle-button-1" color="danger">
+    <ion-button class="app-rectangle-button-1" color="danger" (click)="reject()">
       <ion-label>{{ 'MFA.FACTOR.PUSH.CONFIRM.NO' | translate }}</ion-label>
     </ion-button>
   </div>

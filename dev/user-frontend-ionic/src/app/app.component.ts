@@ -69,6 +69,7 @@ import {
   Platform,
   PopoverController,
 } from '@ionic/angular';
+import { Actions } from '@ngneat/effects-ng';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { initializeApp } from 'firebase/app';
 import { MatomoTracker } from 'ngx-matomo-client';
@@ -80,6 +81,8 @@ import {
   FeaturesService,
   isDarkTheme$,
   isFeatureStoreInitialized$,
+  mfaPushAuth,
+  mfaPushDesync,
   MultiTenantService,
   NavigationService,
   NetworkService,
@@ -133,6 +136,7 @@ export class AppComponent implements OnInit, OnDestroy {
   private injector = inject(Injector);
   private projectModuleService = inject(ProjectModuleService);
   private matomoTracker = inject(MatomoTracker);
+  private actions = inject(Actions);
 
   public languages: string[] = [];
   public currentPageLayout$: Observable<PageLayout>;
@@ -269,8 +273,26 @@ export class AppComponent implements OnInit, OnDestroy {
     this.initializeDefaultTheme();
     this.handleTranslationsChangeForTenant();
 
-    PushNotifications.addListener('pushNotificationActionPerformed', async () => {
-      this.router.navigateByUrl('/notifications');
+    PushNotifications.addListener('pushNotificationActionPerformed', async ({ notification }) => {
+      const action = notification.data['action'] || null;
+
+      switch (action) {
+        case 'auth': {
+          const lt = notification.data['lt'] || null;
+
+          if (lt) {
+            this.actions.dispatch(mfaPushAuth({ lt }));
+          }
+          break;
+        }
+        case 'desync': {
+          this.actions.dispatch(mfaPushDesync());
+          break;
+        }
+        default: {
+          this.router.navigateByUrl('/notifications');
+        }
+      }
     });
   }
 

@@ -73,7 +73,10 @@
         "QUESTION": "Wasn’t that you? Decline and change your password.",
         "YES": "Yes, that’s me",
         "NO": "No, refuse"
-      }
+      },
+      "SUCCESS": "Authentication successful!",
+      "REJECTED": "Authentication request declined",
+      "FAILURE": "An error has occurred. Please try again or choose another strong authentication method."
     }
   },
   "ADD_MENU": {

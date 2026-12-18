@@ -96,6 +96,18 @@ export class PushApiService {
     return this.http.delete<void>(this.buildUrl(apiUrl, segments));
   }
 
+  public accept(apiUrl: string, uid: string, lt: string, tokenSecret: string) {
+    const segments = ['users', uid, 'methods', 'push', lt, tokenSecret];
+
+    return this.http.post<void>(this.buildUrl(apiUrl, segments), null);
+  }
+
+  public reject(apiUrl: string, uid: string, lt: string, tokenSecret: string) {
+    const segments = ['users', uid, 'methods', 'push', lt, tokenSecret, 'reject'];
+
+    return this.http.post<void>(this.buildUrl(apiUrl, segments), null);
+  }
+
   private buildUrl(apiUrl: string, segments: string[]): string {
     return [apiUrl.replace(/\/+$/, ''), ...segments.map(encodeURIComponent)].join('/');
   }
