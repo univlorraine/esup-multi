@@ -109,3 +109,36 @@ body {
   }
 }
 
+// Android 15+ (edge-to-edge imposé) : la barre de navigation système recouvre le bas de la WebView.
+// En layout "tabs", ion-tab-bar absorbe l'inset ; en layout "full" (classe app-layout-full posée sur
+// ion-app par AppComponent) et dans les modals, rien ne le fait : Ionic ne gère l'inset bas que pour
+// ion-tab-bar et le dernier ion-toolbar d'un ion-footer.
+// --ion-safe-area-bottom vaut 0px quand rien ne recouvre la vue : aucun effet sur les Android non edge-to-edge.
+// `.ion-page >` cible le contenu de niveau page (pages routées et modals), pas les popovers ni les ion-content imbriqués.
+.plt-android {
+  .app-layout-full .ion-page:not(:has(> ion-footer)) > ion-content,
+  ion-modal .ion-page:not(:has(> ion-footer)) > ion-content {
+    --padding-bottom: var(--ion-safe-area-bottom, 0px);
+
+    &.ion-padding {
+      --padding-bottom: calc(var(--ion-padding, 16px) + var(--ion-safe-area-bottom, 0px));
+    }
+  }
+
+  // Footer sans ion-toolbar (ex. chatbot, choix d'établissement). Ionic retire footer-toolbar-padding
+  // quand le clavier est ouvert, ce qui évite un espace vide au-dessus du clavier.
+  .app-layout-full .ion-page > ion-footer.footer-toolbar-padding:not(:has(ion-toolbar)),
+  ion-modal .ion-page > ion-footer.footer-toolbar-padding:not(:has(ion-toolbar)) {
+    padding-bottom: var(--ion-safe-area-bottom, 0px);
+  }
+
+  // Boutons flottants (ex. carte, services) : Ionic les place à bottom: 10px fixe
+  .app-layout-full ion-fab[vertical='bottom']:not([edge]) {
+    bottom: calc(10px + var(--ion-safe-area-bottom, 0px));
+  }
+
+  // Curseur de zoom du calendrier (position: fixed; bottom: 2rem)
+  .app-layout-full app-schedule-calendar ion-range {
+    bottom: calc(2rem + var(--ion-safe-area-bottom, 0px));
+  }
+}
