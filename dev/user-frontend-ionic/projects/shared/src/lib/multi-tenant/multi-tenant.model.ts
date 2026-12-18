@@ -52,6 +52,10 @@ export interface Tenant {
     chatbot?: {
       logoRegex?: RegExp;
     };
+    mfa?: {
+      otpManagerUrl?: string;
+      otpApiUrl?: string;
+    };
     map?: {
       defaultLocation?: {
         longitude: number;

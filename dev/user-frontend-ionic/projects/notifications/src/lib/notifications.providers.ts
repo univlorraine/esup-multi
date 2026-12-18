@@ -50,8 +50,13 @@ import {
   Notification as NotificationCapacitor,
 } from '@capacitor-firebase/messaging';
 import { Platform, ToastController } from '@ionic/angular';
-import { EffectsNgModule } from '@ngneat/effects-ng';
-import { NotificationsRepository, ProjectModuleService } from '@multi/shared';
+import { Actions, EffectsNgModule } from '@ngneat/effects-ng';
+import {
+  mfaPushAuth,
+  mfaPushDesync,
+  NotificationsRepository,
+  ProjectModuleService,
+} from '@multi/shared';
 import { NOTIFICATIONS_CONFIG, NotificationsModuleConfig } from './notifications.config';
 import { NotificationsEffects } from './notifications.effects';
 import { NOTIFICATIONS_ROUTES } from './notifications.routes';
@@ -71,6 +76,7 @@ export function provideNotifications(
         inject(NotificationsRepository),
         inject(ToastController),
         inject(Platform),
+        inject(Actions),
       );
     }),
     { provide: NOTIFICATIONS_CONFIG, useValue: config },
@@ -81,6 +87,7 @@ async function initPushNotifications(
   notificationsRepository: NotificationsRepository,
   toastController: ToastController,
   platform: Platform,
+  actions: Actions,
 ) {
   const createToast = (notification: Notification | NotificationCapacitor) =>
     toastController.create({
@@ -102,27 +109,28 @@ async function initPushNotifications(
   } else {
     // Mobile
 
-    // @TODO à supprimer une fois la mise à jour vers capacitor 5 effectuée =>
-    // Android 13 = pas de demande d'autorisation de notification avant la première notification reçue qui, elle, ne sera pas affichée.
-    // Donc création d'un "channel" pour utiliser la fonctionnalité notification Android sans envoyer
-    // de notification et donc déclencher une demande d'autorisation (le chanel est créé une seule fois à l'installation de l'application)
-
-    // const info = await Device.getInfo();
-    // if (info.platform === 'android' && parseInt(info.osVersion, 10) >= 13) {
-    //   FirebaseMessaging.createChannel({
-    //     id: 'fcm_default_channel',
-    //     name: 'multi',
-    //     description: 'Channel pour demande autorisation Android 13+',
-    //     importance: 5,
-    //     visibility: 1,
-    //     lights: true,
-    //     vibration: true,
-    //   });
-    // }
-    // _______________________________________
-
     await FirebaseMessaging.addListener('notificationReceived', (event) => {
-      createToast(event.notification).then((toast) => toast.present());
+      const data = event.notification.data;
+      let action = null;
+      if (data instanceof Object && 'action' in data) {
+        action = data.action;
+      }
+
+      switch (action) {
+        case 'auth': {
+          if (data instanceof Object && 'lt' in data) {
+            actions.dispatch(mfaPushAuth({ lt: String(data.lt) || null }));
+          }
+          break;
+        }
+        case 'desync': {
+          actions.dispatch(mfaPushDesync());
+          break;
+        }
+        default: {
+          createToast(event.notification).then((toast) => toast.present());
+        }
+      }
     });
   }
 }

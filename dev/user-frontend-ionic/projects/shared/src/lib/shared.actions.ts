@@ -45,3 +45,9 @@ export const cleanupPrivateData = sharedActions.create(
   props<{ authToken: string }>(),
 );
 export const authenticate = sharedActions.create('User connected');
+
+export const mfaPushDesync = sharedActions.create('MFA Push notif desync');
+export const mfaPushAuth = sharedActions.create(
+  'MFA Push notif auth',
+  props<{ lt: string | null }>(),
+);
