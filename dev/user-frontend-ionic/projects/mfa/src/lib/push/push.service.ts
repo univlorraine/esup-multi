@@ -41,7 +41,7 @@ import { inject, Injectable } from '@angular/core';
 import { FirebaseMessaging } from '@capacitor-firebase/messaging';
 import { Device } from '@capacitor/device';
 import { forkJoin, from, Observable, of, throwError } from 'rxjs';
-import { catchError, map, switchMap, tap } from 'rxjs/operators';
+import { catchError, map, switchMap } from 'rxjs/operators';
 import { MultiTenantService } from '@multi/shared';
 import { PushApiService, PushDevice } from './push-api.service';
 import { PushAccount, PushRepository } from './push.repository';
